@@ -73,7 +73,7 @@ export default function DockableAction({ children, className }: Props) {
         ref={barRef}
         className={cn(
           floating
-            ? "fixed inset-x-0 bottom-0 z-40 flex justify-end border-t border-border bg-background/95 px-4 pt-3 shadow-[0_-12px_32px_rgba(0,0,0,0.35)] backdrop-blur-md pb-[max(0.75rem,env(safe-area-inset-bottom))] [&>a]:max-sm:w-full [&>button]:max-sm:w-full"
+            ? "fixed inset-x-0 bottom-16 sm:bottom-0 z-40 flex justify-end border-t border-border bg-background/95 px-4 pt-3 shadow-[0_-12px_32px_rgba(0,0,0,0.35)] backdrop-blur-md pb-[max(0.75rem,env(safe-area-inset-bottom))] [&>a]:max-sm:w-full [&>button]:max-sm:w-full"
             : "contents",
         )}
       >

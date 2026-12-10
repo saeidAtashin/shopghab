@@ -8,7 +8,9 @@ import { Check, Search, X } from "lucide-react";
 import BrandPickerTile from "@/app/components/case-wizard/BrandPickerTile";
 import ModelPickerCard from "@/app/components/case-wizard/ModelPickerCard";
 import SeriesChips from "@/app/components/case-wizard/SeriesChips";
-import SuggestedPhoneCard, { usePhoneSuggestions } from "@/app/components/case-wizard/SuggestedPhoneCard";
+import SuggestedPhoneCard, {
+  usePhoneSuggestions,
+} from "@/app/components/case-wizard/SuggestedPhoneCard";
 import { usePreferredBrandLoader } from "@/app/context/PreferredBrandLoaderContext";
 import { useShopCart } from "@/app/context/ShopCartContext";
 import { designedAssetUrl } from "@/lib/designed-assets";
@@ -78,7 +80,10 @@ function StepIndicator({
   }
 
   return (
-    <nav aria-label="مراحل انتخاب گوشی" className="flex items-center gap-1 px-5 py-3">
+    <nav
+      aria-label="مراحل انتخاب گوشی"
+      className="flex items-center gap-1 px-5 py-3"
+    >
       {STEPS.map((item, idx) => {
         const done = idx < currentIdx;
         const active = item.id === current;
@@ -113,7 +118,9 @@ function StepIndicator({
                 className={cn(
                   "flex h-5 w-5 items-center justify-center rounded-full border text-[10px]",
                   active && "border-cyan-500 bg-cyan-500 text-black",
-                  done && !active && "border-cyan-500/50 bg-cyan-500/20 text-cyan-400",
+                  done &&
+                    !active &&
+                    "border-cyan-500/50 bg-cyan-500/20 text-cyan-400",
                   !active && !done && "border-border bg-surface text-muted",
                 )}
               >
@@ -139,7 +146,8 @@ export default function ApplyTemplateWizard({
 }: Props) {
   const router = useRouter();
   const suggestions = usePhoneSuggestions();
-  const currentPhone = suggestions.find((item) => item.kind === "current") ?? null;
+  const currentPhone =
+    suggestions.find((item) => item.kind === "current") ?? null;
   const { addCatalogCase } = useShopCart();
   const { setPreferredBrandSlug } = usePreferredBrandLoader();
   const [brandSlug, setBrandSlug] = useState(initialBrandSlug ?? "");
@@ -156,9 +164,16 @@ export default function ApplyTemplateWizard({
   const customPrice = caseType ? getCaseTotalPrice(caseType, true) : null;
 
   const finish = useCallback(
-    (nextIntent: TemplatePurchaseIntent, nextModelSlug: string, nextBrandSlug: string) => {
+    (
+      nextIntent: TemplatePurchaseIntent,
+      nextModelSlug: string,
+      nextBrandSlug: string,
+    ) => {
       if (!nextBrandSlug || !nextModelSlug) return;
-      rememberSelectedPhone({ brandSlug: nextBrandSlug, modelSlug: nextModelSlug });
+      rememberSelectedPhone({
+        brandSlug: nextBrandSlug,
+        modelSlug: nextModelSlug,
+      });
       setPreferredBrandSlug(nextBrandSlug);
 
       if (nextIntent === "premade") {
@@ -208,7 +223,14 @@ export default function ApplyTemplateWizard({
   }, [open, initialBrandSlug, initialModelSlug, initialStep]);
 
   useEffect(() => {
-    if (!open || !intent || !initialBrandSlug || !initialModelSlug || autoStartedRef.current) return;
+    if (
+      !open ||
+      !intent ||
+      !initialBrandSlug ||
+      !initialModelSlug ||
+      autoStartedRef.current
+    )
+      return;
     autoStartedRef.current = true;
     finish(intent, initialModelSlug, initialBrandSlug);
   }, [open, intent, initialBrandSlug, initialModelSlug, finish]);
@@ -253,7 +275,9 @@ export default function ApplyTemplateWizard({
             .map((result) => result.model)
             .filter((item) => !seriesSlug || item.seriesSlug === seriesSlug);
     if (!currentPhone || currentPhone.brandSlug !== brandSlug) return list;
-    const index = list.findIndex((item) => item.slug === currentPhone.modelSlug);
+    const index = list.findIndex(
+      (item) => item.slug === currentPhone.modelSlug,
+    );
     if (index <= 0) return list;
     const next = [...list];
     const [item] = next.splice(index, 1);
@@ -267,7 +291,10 @@ export default function ApplyTemplateWizard({
     onClose();
   }
 
-  function handleContinue(nextModelSlug = modelSlug, nextBrandSlug = brandSlug) {
+  function handleContinue(
+    nextModelSlug = modelSlug,
+    nextBrandSlug = brandSlug,
+  ) {
     if (!intent) {
       setBrandSlug(nextBrandSlug);
       setModelSlug(nextModelSlug);
@@ -377,7 +404,9 @@ export default function ApplyTemplateWizard({
           {step === "brand" ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
               <div className="space-y-4">
-                <p className="text-sm font-semibold text-foreground">برند گوشی را انتخاب کنید</p>
+                <p className="text-sm font-semibold text-foreground">
+                  برند گوشی را انتخاب کنید
+                </p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {PHONE_BRANDS.map((item) => (
                     <BrandPickerTile
@@ -431,7 +460,11 @@ export default function ApplyTemplateWizard({
                     className="min-h-11 w-full rounded-xl border border-border bg-card/60 py-3 pl-4 pr-11 text-base text-foreground placeholder:text-muted transition focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
                   />
                 </div>
-                <SeriesChips brandSlug={brandSlug} activeSlug={seriesSlug} onSelect={setSeriesSlug} />
+                <SeriesChips
+                  brandSlug={brandSlug}
+                  activeSlug={seriesSlug}
+                  onSelect={setSeriesSlug}
+                />
               </div>
 
               <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
@@ -447,7 +480,8 @@ export default function ApplyTemplateWizard({
                         model={item}
                         selected={!intent && modelSlug === item.slug}
                         badge={
-                          currentPhone?.brandSlug === brandSlug && currentPhone.modelSlug === item.slug
+                          currentPhone?.brandSlug === brandSlug &&
+                          currentPhone.modelSlug === item.slug
                             ? "گوشی فعلی"
                             : undefined
                         }

@@ -23,7 +23,12 @@ import type { CaseTemplate } from "@/lib/design/types";
 import { formatToman } from "@/lib/shop/format";
 
 type CategoryLink = { slug: string; name: string };
-type RelatedDesign = { slug: string; title: string; image: string; alt: string };
+type RelatedDesign = {
+  slug: string;
+  title: string;
+  image: string;
+  alt: string;
+};
 type GalleryImage = { src: string; thumb: string; artwork: boolean };
 
 type Props = {
@@ -56,18 +61,22 @@ export default function DesignDetailClient({
 }: Props) {
   const { user } = useAuth();
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [wizardIntent, setWizardIntent] = useState<TemplatePurchaseIntent>("premade");
+  const [wizardIntent, setWizardIntent] =
+    useState<TemplatePurchaseIntent>("premade");
   const [forkDesignId, setForkDesignId] = useState<string | undefined>();
   const [caseTypeSlug, setCaseTypeSlug] = useState(SELECTABLE_CASE_TYPE_SLUG);
   const [activeIndex, setActiveIndex] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   const active = gallery[activeIndex] ?? gallery[0];
-  const caseType = CASE_TYPES.find((item) => item.slug === caseTypeSlug) ?? CASE_TYPES[0];
+  const caseType =
+    CASE_TYPES.find((item) => item.slug === caseTypeSlug) ?? CASE_TYPES[0];
   const premadePrice = caseType ? getCaseTotalPrice(caseType, false) : null;
   const customPrice = caseType ? getCaseTotalPrice(caseType, true) : null;
 
   function openWizard(intent: TemplatePurchaseIntent) {
-    setForkDesignId(intent === "custom" && !linkedTemplate ? previewId : undefined);
+    setForkDesignId(
+      intent === "custom" && !linkedTemplate ? previewId : undefined,
+    );
     setWizardIntent(intent);
     setWizardOpen(true);
   }
@@ -83,7 +92,9 @@ export default function DesignDetailClient({
   }
 
   function stepGallery(direction: number): void {
-    setActiveIndex((current) => (current + direction + gallery.length) % gallery.length);
+    setActiveIndex(
+      (current) => (current + direction + gallery.length) % gallery.length,
+    );
   }
 
   return (
@@ -134,9 +145,13 @@ export default function DesignDetailClient({
                     setActiveIndex(index);
                   }}
                   className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border ${
-                    active?.src === frame.src ? "border-cyan-400" : "border-border"
+                    active?.src === frame.src
+                      ? "border-cyan-400"
+                      : "border-border"
                   }`}
-                  aria-label={frame.artwork ? "نمایش لایه تصویر" : "نمایش تصویر"}
+                  aria-label={
+                    frame.artwork ? "نمایش لایه تصویر" : "نمایش تصویر"
+                  }
                   aria-current={active?.src === frame.src ? "true" : undefined}
                 >
                   <Image
@@ -190,12 +205,17 @@ export default function DesignDetailClient({
               ))}
             </div>
           ) : null}
-          <h1 className="text-2xl font-black text-foreground sm:text-3xl">{title}</h1>
+          <h1 className="text-2xl font-black text-foreground sm:text-3xl">
+            {title}
+          </h1>
           <p className="mt-4 text-sm leading-8 text-muted">{description}</p>
           {tags.length > 0 ? (
             <ul className="mt-4 flex flex-wrap gap-2" aria-label="برچسب‌ها">
               {tags.map((tag) => (
-                <li key={tag} className="rounded-full border border-border px-3 py-1 text-xs text-muted">
+                <li
+                  key={tag}
+                  className="rounded-full border border-border px-3 py-1 text-xs text-muted"
+                >
                   {tag}
                 </li>
               ))}
@@ -211,7 +231,9 @@ export default function DesignDetailClient({
                   <label
                     key={item.slug}
                     className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
-                      selectable ? "border-border" : "border-border/50 opacity-50"
+                      selectable
+                        ? "border-border"
+                        : "border-border/50 opacity-50"
                     }`}
                   >
                     <span className="flex items-center gap-2">
@@ -235,17 +257,23 @@ export default function DesignDetailClient({
           {premadePrice != null ? (
             <p className="mt-4 text-sm text-muted">
               طرح پیش‌ساخته:{" "}
-              <span className="font-black text-foreground">{formatToman(premadePrice)}</span>
+              <span className="font-black text-foreground">
+                {formatToman(premadePrice)}
+              </span>
               {customPrice != null ? (
                 <>
                   {" "}
                   · طراحی اختصاصی:{" "}
-                  <span className="font-black text-foreground">{formatToman(customPrice)}</span>
+                  <span className="font-black text-foreground">
+                    {formatToman(customPrice)}
+                  </span>
                 </>
               ) : null}
             </p>
           ) : null}
-          <p className="mt-2 text-sm text-muted">این طرح روی همه مدل‌های گوشی قابل چاپ است.</p>
+          <p className="mt-2 text-sm text-muted">
+            این طرح روی همه مدل‌های گوشی قابل چاپ است.
+          </p>
 
           {template ? (
             <DockableAction className="mt-8">
@@ -276,7 +304,9 @@ export default function DesignDetailClient({
               </div>
             </DockableAction>
           ) : (
-            <p className="mt-8 text-sm text-muted">قالب ویرایش این طرح هنوز به ادیتور وصل نشده است.</p>
+            <p className="mt-8 text-sm text-muted">
+              قالب ویرایش این طرح هنوز به ادیتور وصل نشده است.
+            </p>
           )}
         </div>
       </div>
@@ -305,7 +335,9 @@ export default function DesignDetailClient({
                     />
                   ) : null}
                 </div>
-                <span className="block p-3 text-sm font-semibold">{item.title}</span>
+                <span className="block p-3 text-sm font-semibold">
+                  {item.title}
+                </span>
               </Link>
             ))}
           </div>
