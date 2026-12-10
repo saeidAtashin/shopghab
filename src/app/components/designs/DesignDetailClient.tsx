@@ -277,7 +277,7 @@ export default function DesignDetailClient({
 
           {template ? (
             <DockableAction className="mt-8">
-              <div className="flex w-full flex-col gap-2 sm:w-auto sm:min-w-64">
+              <div className="flex flex-1 w-full gap-2 sm:w-auto sm:min-w-64">
                 <button
                   type="button"
                   onClick={() => openWizard("premade")}
