@@ -44,7 +44,10 @@ export type LandingBannerSectionInput = {
 };
 
 export type LandingBannerSelection = Partial<
-  Record<LandingSectionKey, LandingBannerSectionInput | Record<string, string> | undefined>
+  Record<
+    LandingSectionKey,
+    LandingBannerSectionInput | Record<string, string> | undefined
+  >
 >;
 
 export type BannerChoice = {
@@ -63,7 +66,8 @@ function designThumb(design: DesignRecord): string {
 
 function usableCover(cover: string): string {
   const trimmed = cover.trim();
-  if (trimmed.startsWith("/designed/") && !trimmed.includes("..")) return trimmed;
+  if (trimmed.startsWith("/designed/") && !trimmed.includes(".."))
+    return trimmed;
   return "";
 }
 
@@ -75,12 +79,20 @@ function normalizeBannerSection(
   value: LandingBannerSectionInput | Record<string, string> | undefined,
 ): LandingBannerSectionInput {
   if (!value) return {};
-  if ("banners" in value || "bannerSources" in value) {
+
+  const candidate = value as LandingBannerSectionInput;
+
+  if (
+    (typeof candidate.banners === "object" && candidate.banners !== null) ||
+    (typeof candidate.bannerSources === "object" &&
+      candidate.bannerSources !== null)
+  ) {
     return {
-      banners: value.banners,
-      bannerSources: value.bannerSources,
+      banners: candidate.banners,
+      bannerSources: candidate.bannerSources,
     };
   }
+
   return { banners: value as Record<string, string> };
 }
 
@@ -108,11 +120,16 @@ export function landingBannerChoices(catalog: DesignCatalog): BannerChoice[] {
   const categoryMembers = new Map(
     rootCategories(catalog)
       .filter((category) => isCategoryIndexable(catalog, category))
-      .map((category) => [category.id, descendantCategoryIds(catalog, category.id)] as const),
+      .map(
+        (category) =>
+          [category.id, descendantCategoryIds(catalog, category.id)] as const,
+      ),
   );
   const valueIds = new Set(catalog.attributeValues.map((value) => value.id));
   const collectionIds = new Set(
-    catalog.collections.filter((collection) => collection.status === "active").map((collection) => collection.id),
+    catalog.collections
+      .filter((collection) => collection.status === "active")
+      .map((collection) => collection.id),
   );
   const choices: BannerChoice[] = [];
 
@@ -123,7 +140,8 @@ export function landingBannerChoices(catalog: DesignCatalog): BannerChoice[] {
     if (!mockupImage && !artworkImage) continue;
     const cardIds: string[] = [];
     for (const [categoryId, members] of categoryMembers) {
-      if (design.categoryIds.some((id) => members.has(id))) cardIds.push(categoryId);
+      if (design.categoryIds.some((id) => members.has(id)))
+        cardIds.push(categoryId);
     }
     for (const id of design.attributeValueIds) {
       if (valueIds.has(id)) cardIds.push(id);
@@ -146,7 +164,10 @@ export function landingBannerChoices(catalog: DesignCatalog): BannerChoice[] {
   return choices;
 }
 
-export function sanitizeLandingBanners(catalog: DesignCatalog, sections: LandingSections): LandingSections {
+export function sanitizeLandingBanners(
+  catalog: DesignCatalog,
+  sections: LandingSections,
+): LandingSections {
   const members = new Map<string, Set<string>>();
   for (const choice of landingBannerChoices(catalog)) {
     for (const cardId of choice.cardIds) {
@@ -170,7 +191,8 @@ export function sanitizeLandingBanners(catalog: DesignCatalog, sections: Landing
     const cleaned: Record<string, string> = {};
     if (banners) {
       for (const [cardId, designId] of Object.entries(banners)) {
-        if (!allowedCards.has(cardId) || !members.get(cardId)?.has(designId)) continue;
+        if (!allowedCards.has(cardId) || !members.get(cardId)?.has(designId))
+          continue;
         cleaned[cardId] = designId;
       }
     }
@@ -183,7 +205,8 @@ export function sanitizeLandingBanners(catalog: DesignCatalog, sections: Landing
         if (!cleaned[cardId]) continue;
         cleanedSources[cardId] = source;
       }
-      if (Object.keys(cleanedSources).length > 0) next[key].bannerSources = cleanedSources;
+      if (Object.keys(cleanedSources).length > 0)
+        next[key].bannerSources = cleanedSources;
       else delete next[key].bannerSources;
     } else {
       delete next[key].bannerSources;
@@ -232,7 +255,11 @@ export function landingTaxonomy(
         catalog,
         categorySection.banners?.[category.id],
         (design) => design.categoryIds.some((id) => ids.has(id)),
-        resolveBannerSource("categories", category.id, categorySection.bannerSources),
+        resolveBannerSource(
+          "categories",
+          category.id,
+          categorySection.bannerSources,
+        ),
       );
       if (!image) image = usableCover(category.coverImage);
       if (!image) {
@@ -257,16 +284,24 @@ export function landingTaxonomy(
 
   const features: TaxonomyCard[] = [];
   const featureGroups = [...catalog.attributeGroups]
-    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fa"))
+    .sort(
+      (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fa"),
+    )
     .map((group) => {
       const values = catalog.attributeValues
         .filter((value) => value.groupId === group.id)
-        .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fa"));
+        .sort(
+          (a, b) =>
+            a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fa"),
+        );
       if (values.length === 0) return null;
       const valueIds = new Set(values.map((value) => value.id));
       const countFor = (valueId: string) =>
-        published.filter((design) => design.attributeValueIds.includes(valueId)).length;
-      const visibleValues = publicOnly ? values.filter((value) => countFor(value.id) > 0) : values;
+        published.filter((design) => design.attributeValueIds.includes(valueId))
+          .length;
+      const visibleValues = publicOnly
+        ? values.filter((value) => countFor(value.id) > 0)
+        : values;
       let image = "";
       for (const value of visibleValues) {
         const thumb = valueThumb.get(value.id) ?? "";
@@ -281,7 +316,11 @@ export function landingTaxonomy(
               catalog,
               featureSection.banners?.[value.id],
               (design) => design.attributeValueIds.includes(value.id),
-              resolveBannerSource("features", value.id, featureSection.bannerSources),
+              resolveBannerSource(
+                "features",
+                value.id,
+                featureSection.bannerSources,
+              ),
             ) || thumb,
           count: countFor(value.id),
           chips: [],
@@ -310,7 +349,9 @@ export function landingTaxonomy(
 
   const collections = [...catalog.collections]
     .filter((collection) => collection.status === "active")
-    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fa"))
+    .sort(
+      (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fa"),
+    )
     .map((collection) => ({
       id: collection.id,
       title: collection.name,
@@ -321,19 +362,29 @@ export function landingTaxonomy(
           catalog,
           collectionSection.banners?.[collection.id],
           (design) => design.collectionIds.includes(collection.id),
-          resolveBannerSource("collections", collection.id, collectionSection.bannerSources),
+          resolveBannerSource(
+            "collections",
+            collection.id,
+            collectionSection.bannerSources,
+          ),
         ) ||
         usableCover(collection.coverImage) ||
         collectionThumb.get(collection.id) ||
         "",
-      count: published.filter((design) => design.collectionIds.includes(collection.id)).length,
+      count: published.filter((design) =>
+        design.collectionIds.includes(collection.id),
+      ).length,
       chips: [],
     }));
 
   return {
-    categories: publicOnly ? categories.filter((card) => card.count > 0) : categories,
+    categories: publicOnly
+      ? categories.filter((card) => card.count > 0)
+      : categories,
     features,
     featureGroups,
-    collections: publicOnly ? collections.filter((card) => card.count > 0) : collections,
+    collections: publicOnly
+      ? collections.filter((card) => card.count > 0)
+      : collections,
   };
 }

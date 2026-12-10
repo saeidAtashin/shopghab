@@ -428,7 +428,10 @@ const ATTRIBUTE_GROUPS: SeedGroup[] = [
 
 const SEEDED_ATTRIBUTE_SLUGS = new Map<string, string>(
   ATTRIBUTE_GROUPS.flatMap((group) =>
-    group.values.map((value) => [seedRecordId("val", `${group.slug}:${value.key}`), value.key] as const),
+    group.values.map(
+      (value) =>
+        [seedRecordId("val", `${group.slug}:${value.key}`), value.key] as const,
+    ),
   ),
 );
 
@@ -441,19 +444,37 @@ const CURATED =
 
 const COLLECTIONS: SeedCollection[] = [
   { name: "جدیدترین طرح‌ها", slug: "newest", description: CURATED },
-  { name: "پرفروش‌ترین طرح‌ها", slug: "bestsellers", description: "طرح‌هایی که تیم فروشگاه برای این فهرست انتخاب کرده است. این فهرست رتبه‌بندی فروش خودکار ندارد." },
+  {
+    name: "پرفروش‌ترین طرح‌ها",
+    slug: "bestsellers",
+    description:
+      "طرح‌هایی که تیم فروشگاه برای این فهرست انتخاب کرده است. این فهرست رتبه‌بندی فروش خودکار ندارد.",
+  },
   { name: "محبوب‌ترین‌ها", slug: "popular", description: CURATED },
   { name: "پیشنهادهای تیم فروشگاه", slug: "staff-picks", description: CURATED },
   { name: "طرح‌های خاص و کمیاب", slug: "rare", description: CURATED },
   { name: "هدیه برای دختر", slug: "gift-girl", description: CURATED },
   { name: "هدیه برای پسر", slug: "gift-boy", description: CURATED },
-  { name: "هدیه برای همسر و پارتنر", slug: "gift-partner", description: CURATED },
+  {
+    name: "هدیه برای همسر و پارتنر",
+    slug: "gift-partner",
+    description: CURATED,
+  },
   { name: "هدیه برای دوست", slug: "gift-friend", description: CURATED },
-  { name: "مناسبت خاص", slug: "occasion", description: "طرح‌های مناسبتی مثل تولد، روز مادر، روز پدر، نوروز و یلدا. عضویت طرح‌ها دستی است." },
+  {
+    name: "مناسبت خاص",
+    slug: "occasion",
+    description:
+      "طرح‌های مناسبتی مثل تولد، روز مادر، روز پدر، نوروز و یلدا. عضویت طرح‌ها دستی است.",
+  },
   { name: "کالکشن‌های فصلی", slug: "seasonal", description: CURATED },
   { name: "کالکشن هنرمندان", slug: "artists", description: CURATED },
   { name: "کالکشن‌های محدود", slug: "limited", description: CURATED },
-  { name: "طرح‌های اختصاصی ShopGhab", slug: "shopghab-exclusive", description: CURATED },
+  {
+    name: "طرح‌های اختصاصی ShopGhab",
+    slug: "shopghab-exclusive",
+    description: CURATED,
+  },
 ];
 
 export const OCCASION_COLLECTION_SLUG = "occasion";
@@ -486,7 +507,8 @@ function placeCategory(
 ): boolean {
   const id = seedRecordId("cat", spec.slug);
   if (catalog.categories.some((category) => category.id === id)) return false;
-  if (catalog.categories.some((category) => category.slug === spec.slug)) return false;
+  if (catalog.categories.some((category) => category.slug === spec.slug))
+    return false;
   const category: CategoryRecord = {
     id,
     name: spec.name,
@@ -513,14 +535,16 @@ export function seedCatalogTaxonomy(
   let created = 0;
 
   CATEGORIES.forEach((parent, parentIndex) => {
-    if (placeCategory(next, parent, null, (parentIndex + 1) * 100, now)) created += 1;
+    if (placeCategory(next, parent, null, (parentIndex + 1) * 100, now))
+      created += 1;
     const parentId = seedRecordId("cat", parent.slug);
     const resolvedParent =
       next.categories.find((category) => category.id === parentId)?.id ??
       next.categories.find((category) => category.slug === parent.slug)?.id ??
       null;
     parent.children.forEach((child, childIndex) => {
-      if (placeCategory(next, child, resolvedParent, childIndex + 1, now)) created += 1;
+      if (placeCategory(next, child, resolvedParent, childIndex + 1, now))
+        created += 1;
     });
   });
 
@@ -593,11 +617,15 @@ export function seedCatalogTaxonomy(
 }
 
 function foldOccasionCollections(catalog: DesignCatalog, now: string): void {
-  const occasion = catalog.collections.find((item) => item.slug === OCCASION_COLLECTION_SLUG);
+  const occasion = catalog.collections.find(
+    (item) => item.slug === OCCASION_COLLECTION_SLUG,
+  );
   if (!occasion) return;
   const foldedIds = new Set(
     catalog.collections
-      .filter((item) => (FOLDED_OCCASION_SLUGS as readonly string[]).includes(item.slug))
+      .filter((item) =>
+        (FOLDED_OCCASION_SLUGS as readonly string[]).includes(item.slug),
+      )
       .map((item) => item.id),
   );
   if (foldedIds.size === 0) return;
@@ -609,7 +637,8 @@ function foldOccasionCollections(catalog: DesignCatalog, now: string): void {
     design.updatedAt = now;
   }
   for (const collection of catalog.collections) {
-    if (!foldedIds.has(collection.id) || collection.status === "archived") continue;
+    if (!foldedIds.has(collection.id) || collection.status === "archived")
+      continue;
     collection.status = "archived";
     collection.updatedAt = now;
   }
