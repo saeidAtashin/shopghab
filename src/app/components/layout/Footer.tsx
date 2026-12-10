@@ -35,8 +35,9 @@ export default function Footer() {
               referrerPolicy="origin"
               src="https://trustseal.enamad.ir/logo.aspx?id=8225703&Code=aGqRXBnZPn4CWDSu8wNBlQ9C70ZQQHzD"
               alt="نماد اعتماد الکترونیکی"
-              className="h-16 w-auto cursor-pointer"
+              style={{ cursor: "pointer" }}
               {...{ code: "aGqRXBnZPn4CWDSu8wNBlQ9C70ZQQHzD" }}
+              className="h-20 w-auto object-contain"
             />
           </a>
 
@@ -75,7 +76,12 @@ export default function Footer() {
             <a href={`tel:${SITE_PHONE}`} className="block text-sm">
               تلفن: {SITE_PHONE_DISPLAY}
             </a>
-            <a href={SITE_WHATSAPP_URL} className="block text-sm" target="_blank" rel="noreferrer">
+            <a
+              href={SITE_WHATSAPP_URL}
+              className="block text-sm"
+              target="_blank"
+              rel="noreferrer"
+            >
               واتساپ: {SITE_PHONE_DISPLAY}
             </a>
             <p className="text-sm">{SITE_ADDRESS_DISPLAY}</p>
@@ -83,7 +89,9 @@ export default function Footer() {
         </div>
 
         <div className="mt-8 flex flex-col items-center gap-3 border-t border-white/10 pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} {SITE_BRAND} — تمامی حقوق محفوظ است</p>
+          <p>
+            © {year} {SITE_BRAND} — تمامی حقوق محفوظ است
+          </p>
           <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
             <span>
               {developer.creditLabel}: {developer.nameFa}
