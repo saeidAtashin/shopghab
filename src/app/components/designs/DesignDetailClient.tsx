@@ -344,12 +344,12 @@ export default function DesignDetailClient({
         </section>
       ) : null}
 
-      {template ? (
+      {template && wizardOpen ? (
         <ApplyTemplateWizard
           template={template}
           intent={wizardIntent}
           forkDesignId={forkDesignId}
-          open={wizardOpen}
+          open
           onClose={() => setWizardOpen(false)}
         />
       ) : null}

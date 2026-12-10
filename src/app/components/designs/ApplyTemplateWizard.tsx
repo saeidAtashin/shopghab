@@ -170,23 +170,32 @@ export default function ApplyTemplateWizard({
       nextBrandSlug: string,
     ) => {
       if (!nextBrandSlug || !nextModelSlug) return;
+
       rememberSelectedPhone({
         brandSlug: nextBrandSlug,
         modelSlug: nextModelSlug,
       });
+
       setPreferredBrandSlug(nextBrandSlug);
 
       if (nextIntent === "premade") {
-        if (!caseType || premadePrice == null) return;
+        const purchaseCaseType = getCaseTypeBySlug(SELECTABLE_CASE_TYPE_SLUG);
+        const purchasePrice = purchaseCaseType
+          ? getCaseTotalPrice(purchaseCaseType, false)
+          : null;
+
+        if (!purchaseCaseType || purchasePrice == null) return;
+
         addCatalogCase({
           templateSlug: template.slug,
           title: designPublicTitle(template),
           previewUrl: template.thumbnail,
-          unitPrice: premadePrice,
+          unitPrice: purchasePrice,
           brandSlug: nextBrandSlug,
           modelSlug: nextModelSlug,
           caseTypeSlug: SELECTABLE_CASE_TYPE_SLUG,
         });
+
         onClose();
         return;
       }
@@ -194,15 +203,14 @@ export default function ApplyTemplateWizard({
       const path = forkDesignId
         ? `${buildCustomDesignPath(nextBrandSlug, nextModelSlug)}?fork=${encodeURIComponent(forkDesignId)}`
         : `${buildCustomDesignPath(nextBrandSlug, nextModelSlug)}?template=${encodeURIComponent(template.slug)}`;
+
       beginRouteNavigation();
       router.push(path);
       onClose();
     },
     [
       addCatalogCase,
-      caseType,
       onClose,
-      premadePrice,
       router,
       forkDesignId,
       setPreferredBrandSlug,
@@ -211,26 +219,16 @@ export default function ApplyTemplateWizard({
   );
 
   useEffect(() => {
-    if (!open) {
-      autoStartedRef.current = false;
-      return;
-    }
-    setBrandSlug(initialBrandSlug ?? "");
-    setModelSlug(initialModelSlug ?? "");
-    setModelQuery("");
-    setSeriesSlug(undefined);
-    setStep(initialStep);
-  }, [open, initialBrandSlug, initialModelSlug, initialStep]);
-
-  useEffect(() => {
     if (
       !open ||
       !intent ||
       !initialBrandSlug ||
       !initialModelSlug ||
       autoStartedRef.current
-    )
+    ) {
       return;
+    }
+
     autoStartedRef.current = true;
     finish(intent, initialModelSlug, initialBrandSlug);
   }, [open, intent, initialBrandSlug, initialModelSlug, finish]);
@@ -313,6 +311,8 @@ export default function ApplyTemplateWizard({
 
   const brandLocked = Boolean(initialBrandSlug);
   const modelLocked = Boolean(initialModelSlug);
+
+  console.log("template", template);
 
   return (
     <div
