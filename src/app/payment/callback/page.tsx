@@ -17,7 +17,9 @@ type Props = {
 
 export default function PaymentCallbackPage({ searchParams }: Props) {
   const params = use(searchParams);
-  const [status, setStatus] = useState<"loading" | "success" | "failed">("loading");
+  const [status, setStatus] = useState<"loading" | "success" | "failed">(
+    "loading",
+  );
   const [refId, setRefId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,7 +33,10 @@ export default function PaymentCallbackPage({ searchParams }: Props) {
         return;
       }
       try {
-        const result = await verifyZarinPalPayment(params.Authority, params.orderId);
+        const result = await verifyZarinPalPayment(
+          params.Authority,
+          params.orderId,
+        );
         if (result.success) {
           setStatus("success");
           setRefId(result.refId ?? null);
@@ -63,9 +68,11 @@ export default function PaymentCallbackPage({ searchParams }: Props) {
               : "سفارش شما ثبت شد"}
             {params.code ? ` — کد: ${params.code}` : ""}
           </p>
-          {refId ? <p className="mt-2 text-sm text-muted">شماره پیگیری: {refId}</p> : null}
+          {refId ? (
+            <p className="mt-2 text-sm text-muted">شماره پیگیری: {refId}</p>
+          ) : null}
           <Link
-            href="/tracking"
+            href="/dashboard"
             className="mt-8 inline-block rounded-xl bg-cyan-500 px-8 py-3 text-sm font-bold text-black"
           >
             پیگیری سفارش
