@@ -391,6 +391,7 @@ export default function ApplyTemplateWizard({
 
         <div className="shrink-0 px-4 pt-4 empty:hidden sm:px-5">
           <SuggestedPhoneCard
+            suggestions={suggestions}
             navigatesOnPick={intent === "custom"}
             onPick={(pick) => {
               setBrandSlug(pick.brandSlug);
