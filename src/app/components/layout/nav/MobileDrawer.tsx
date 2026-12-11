@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { isNavActive } from "./is-nav-active";
 import NavActions from "./NavActions";
 import NavSearch from "./NavSearch";
-import { navItemIcon } from "./nav-icons";
+import { NavItemIcon } from "./nav-icons";
 import { ICON_SIZE, iconButtonClass } from "./nav-styles";
 
 // --------------------------------------------------
@@ -289,7 +289,6 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
             <nav aria-label="منوی اصلی موبایل" className="flex flex-col gap-1">
               {navbarNavItems.map((item, index) => {
                 const active = isNavActive(pathname, item.href);
-                const Icon = navItemIcon(item.href);
 
                 const sectionId = getSectionId(index);
                 const expanded = sectionOpen === item.href;
@@ -315,16 +314,15 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
                               active ? "text-[#C4C0FF]" : DEFAULT_LINK_CLASS,
                             )}
                           >
-                            {Icon && (
-                              <Icon
-                                size={ICON_SIZE}
-                                aria-hidden="true"
-                                className={cn(
-                                  "shrink-0",
-                                  active ? "text-[#A7A0FF]" : "text-muted",
-                                )}
-                              />
-                            )}
+                            <NavItemIcon
+                              href={item.href}
+                              size={ICON_SIZE}
+                              aria-hidden="true"
+                              className={cn(
+                                "shrink-0",
+                                active ? "text-[#A7A0FF]" : "text-muted",
+                              )}
+                            />
 
                             <span className="truncate">{item.title}</span>
                           </Link>
@@ -517,16 +515,15 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
                           active ? ACTIVE_LINK_CLASS : DEFAULT_LINK_CLASS,
                         )}
                       >
-                        {Icon && (
-                          <Icon
-                            size={ICON_SIZE}
-                            aria-hidden="true"
-                            className={cn(
-                              "shrink-0",
-                              active ? "text-[#A7A0FF]" : "text-muted",
-                            )}
-                          />
-                        )}
+                        <NavItemIcon
+                          href={item.href}
+                          size={ICON_SIZE}
+                          aria-hidden="true"
+                          className={cn(
+                            "shrink-0",
+                            active ? "text-[#A7A0FF]" : "text-muted",
+                          )}
+                        />
 
                         <span className="truncate">{item.title}</span>
 

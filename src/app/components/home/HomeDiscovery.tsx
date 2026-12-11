@@ -1,16 +1,35 @@
 "use client";
 
-import { ChevronDown, LayoutGrid, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  ChevronDown,
+  LayoutGrid,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 
 import BrowseLink from "@/app/components/designs/BrowseLink";
 import CatalogDesignCard from "@/app/components/designs/CatalogDesignCard";
 import StorefrontToolbar from "@/app/components/designs/StorefrontToolbar";
-import HomeDesignFilmstrip, { type FilmDesign } from "@/app/components/home/HomeDesignFilmstrip";
-import { colorSwatch, filterToneHex, swatchLoaderAccent } from "@/app/components/designs/browse-visuals";
+import HomeDesignFilmstrip, {
+  type FilmDesign,
+} from "@/app/components/home/HomeDesignFilmstrip";
+import {
+  colorSwatch,
+  filterToneHex,
+  swatchLoaderAccent,
+} from "@/app/components/designs/browse-visuals";
 import {
   browseHref,
   filterLinksFromGroups,
@@ -78,7 +97,10 @@ function listingHref(
   );
 }
 
-function categoryName(design: PublicDesign, names: Record<string, string>): string | undefined {
+function categoryName(
+  design: PublicDesign,
+  names: Record<string, string>,
+): string | undefined {
   for (const id of design.categoryIds) {
     const name = names[id];
     if (name) return name;
@@ -147,9 +169,17 @@ function DesignGrid({
 
   return (
     <>
-      {lead.length > 0 ? <div className={cardGridClass}>{cards(lead, 0)}</div> : null}
-      {film.length > 0 ? <HomeDesignFilmstrip designs={film} className="my-4" /> : null}
-      {rest.length > 0 ? <div className={`${cardGridClass} mt-3`}>{cards(rest, lead.length)}</div> : null}
+      {lead.length > 0 ? (
+        <div className={cardGridClass}>{cards(lead, 0)}</div>
+      ) : null}
+      {film.length > 0 ? (
+        <HomeDesignFilmstrip designs={film} className="my-4" />
+      ) : null}
+      {rest.length > 0 ? (
+        <div className={`${cardGridClass} mt-3`}>
+          {cards(rest, lead.length)}
+        </div>
+      ) : null}
     </>
   );
 }
@@ -179,7 +209,10 @@ function FilterGroups({
           onClick={() => setCategoriesOpen((value) => !value)}
         >
           دسته‌بندی‌ها
-          <ChevronDown className={cn("h-4 w-4 transition", categoriesOpen && "rotate-180")} aria-hidden />
+          <ChevronDown
+            className={cn("h-4 w-4 transition", categoriesOpen && "rotate-180")}
+            aria-hidden
+          />
         </button>
         {categoriesOpen ? (
           <ul className="space-y-1 px-2 pb-3">
@@ -245,13 +278,25 @@ function AttributeGroup({
         onClick={() => onToggle(group.id, !open)}
       >
         {isColors ? "فیلتر رنگ" : group.label}
-        <ChevronDown className={cn("h-4 w-4 transition", open && "rotate-180")} aria-hidden />
+        <ChevronDown
+          className={cn("h-4 w-4 transition", open && "rotate-180")}
+          aria-hidden
+        />
       </button>
       {open ? (
-        <ul className={cn("px-3 pb-3", isColors ? "flex flex-wrap gap-2" : "space-y-1")}>
+        <ul
+          className={cn(
+            "px-3 pb-3",
+            isColors ? "flex flex-wrap gap-2" : "space-y-1",
+          )}
+        >
           {group.options.map((option) => {
             const active = query.attrs.includes(option.id);
-            const href = listingHref(query, { attrs: toggleBrowseToken(query.attrs, option.id) }, filters);
+            const href = listingHref(
+              query,
+              { attrs: toggleBrowseToken(query.attrs, option.id) },
+              filters,
+            );
             const swatch = isColors ? colorSwatch(option.label) : null;
             if (isColors) {
               return (
@@ -265,13 +310,20 @@ function AttributeGroup({
                     aria-current={active ? "true" : undefined}
                     className={cn(
                       "inline-flex h-7 w-7 items-center justify-center rounded-full border",
-                      active ? "border-[#5145FF] ring-2 ring-[#5145FF]/40" : "border-white/15",
+                      active
+                        ? "border-[#5145FF] ring-2 ring-[#5145FF]/40"
+                        : "border-white/15",
                     )}
                   >
                     {typeof swatch === "string" ? (
-                      <span className="h-5 w-5 rounded-full" style={{ backgroundColor: swatch }} />
+                      <span
+                        className="h-5 w-5 rounded-full"
+                        style={{ backgroundColor: swatch }}
+                      />
                     ) : (
-                      <span className="text-[10px] text-muted">{option.label.slice(0, 1)}</span>
+                      <span className="text-[10px] text-muted">
+                        {option.label.slice(0, 1)}
+                      </span>
                     )}
                   </BrowseLink>
                 </li>
@@ -302,7 +354,7 @@ function AttributeGroup({
   );
 }
 
-export default function HomeDiscovery({
+function HomeDiscoveryContent({
   shell,
   query,
   designs,
@@ -333,56 +385,76 @@ export default function HomeDiscovery({
   const filters = filterLinksFromGroups(shell.groups);
   const queryKey = `${query.q}|${query.sort}|${query.attrs.join(",")}`;
 
-  useEffect(() => {
-    setSearchValue(query.q);
-    setItems(designs);
-    nextPageRef.current = 2;
-    const more = pageCount > 1;
-    setHasMore(more);
-    hasMoreRef.current = more;
-    setFilmAfter(null);
-  }, [queryKey, designs, pageCount, query.q]);
-
   useLayoutEffect(() => {
     const filters = filtersRef.current;
     const column = columnRef.current;
+
     if (!filters || !column || film.length === 0) return;
 
+    let frameId = 0;
+
     const measure = () => {
-      const cards = [...column.querySelectorAll<HTMLElement>("[data-design-card]")];
+      const cards = [
+        ...column.querySelectorAll<HTMLElement>("[data-design-card]"),
+      ];
+
       if (cards.length === 0) return;
+
       const columns = gridColumns(cards);
       const sidebar = filters.getClientRects().length > 0;
+
       let next = cards.length;
+
       if (!sidebar) {
         next = Math.min(cards.length, columns * 2);
       } else {
-        const film = column.querySelector<HTMLElement>("[data-filmstrip]");
-        const filmHeight = film?.getBoundingClientRect().height ?? 0;
+        const filmElement =
+          column.querySelector<HTMLElement>("[data-filmstrip]");
+        const filmHeight = filmElement?.getBoundingClientRect().height ?? 0;
         const columnTop = column.getBoundingClientRect().top;
         const filterBottom = filters.getBoundingClientRect().bottom - columnTop;
+
         for (let index = 0; index < cards.length; index += 1) {
           const card = cards[index];
+
           if (!card) continue;
-          const filmBefore = film
-            ? (film.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+
+          const filmBefore = filmElement
+            ? (filmElement.compareDocumentPosition(card) &
+                Node.DOCUMENT_POSITION_FOLLOWING) !==
+              0
             : false;
-          const bottom = card.getBoundingClientRect().bottom - columnTop - (filmBefore ? filmHeight : 0);
+
+          const bottom =
+            card.getBoundingClientRect().bottom -
+            columnTop -
+            (filmBefore ? filmHeight : 0);
+
           if (bottom >= filterBottom) {
-            next = Math.min(cards.length, Math.floor(index / columns) * columns + columns);
+            next = Math.min(
+              cards.length,
+              Math.floor(index / columns) * columns + columns,
+            );
             break;
           }
         }
       }
+
       setFilmAfter((current) => (current === next ? current : next));
     };
 
-    measure();
+    // Defer the initial measurement until after the current layout effect.
+    frameId = window.requestAnimationFrame(measure);
+
     const observer = new ResizeObserver(measure);
+
     observer.observe(filters);
     observer.observe(column);
+
     window.addEventListener("resize", measure);
+
     return () => {
+      window.cancelAnimationFrame(frameId);
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
@@ -391,35 +463,41 @@ export default function HomeDiscovery({
   useEffect(() => {
     const node = sentinel.current;
     if (!node) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      if (!hasMoreRef.current || loadingRef.current) return;
-      const page = nextPageRef.current;
-      loadingRef.current = true;
-      setLoadingMore(true);
-      const params = new URLSearchParams();
-      if (query.q) params.set("q", query.q);
-      if (query.sort !== "featured") params.set("sort", query.sort);
-      if (query.attrs.length > 0) params.set("attr", query.attrs.join(","));
-      params.set("page", String(page));
-      fetch(`/api/catalog/designs?${params.toString()}`)
-        .then((response) => response.json())
-        .then((data: { items?: PublicDesign[]; pageCount?: number }) => {
-          const incoming = data.items ?? [];
-          setItems((current) => {
-            const seen = new Set(current.map((design) => design.id));
-            return [...current, ...incoming.filter((design) => !seen.has(design.id))];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        if (!hasMoreRef.current || loadingRef.current) return;
+        const page = nextPageRef.current;
+        loadingRef.current = true;
+        setLoadingMore(true);
+        const params = new URLSearchParams();
+        if (query.q) params.set("q", query.q);
+        if (query.sort !== "featured") params.set("sort", query.sort);
+        if (query.attrs.length > 0) params.set("attr", query.attrs.join(","));
+        params.set("page", String(page));
+        fetch(`/api/catalog/designs?${params.toString()}`)
+          .then((response) => response.json())
+          .then((data: { items?: PublicDesign[]; pageCount?: number }) => {
+            const incoming = data.items ?? [];
+            setItems((current) => {
+              const seen = new Set(current.map((design) => design.id));
+              return [
+                ...current,
+                ...incoming.filter((design) => !seen.has(design.id)),
+              ];
+            });
+            const more = page < (data.pageCount ?? page);
+            nextPageRef.current = page + 1;
+            hasMoreRef.current = more;
+            setHasMore(more);
+          })
+          .finally(() => {
+            loadingRef.current = false;
+            setLoadingMore(false);
           });
-          const more = page < (data.pageCount ?? page);
-          nextPageRef.current = page + 1;
-          hasMoreRef.current = more;
-          setHasMore(more);
-        })
-        .finally(() => {
-          loadingRef.current = false;
-          setLoadingMore(false);
-        });
-    }, { rootMargin: "600px" });
+      },
+      { rootMargin: "600px" },
+    );
     observer.observe(node);
     return () => observer.disconnect();
   }, [queryKey, query.q, query.sort, query.attrs, hasMore, loadingMore]);
@@ -455,7 +533,9 @@ export default function HomeDiscovery({
         shell={shell}
         query={query}
         opened={opened}
-        onToggle={(id, open) => setOpened((current) => ({ ...current, [id]: open }))}
+        onToggle={(id, open) =>
+          setOpened((current) => ({ ...current, [id]: open }))
+        }
         filters={filters}
       />
     );
@@ -465,11 +545,18 @@ export default function HomeDiscovery({
     <section aria-label="طرح‌ها" className="space-y-4">
       <div className="sticky top-[4.5rem] z-30 -mx-4 border-b border-border bg-[#080D18]/95 px-4 py-3 backdrop-blur-md xl:hidden">
         <div className="flex items-center gap-2">
-          <form role="search" onSubmit={submitSearch} className="relative min-w-0 flex-1">
+          <form
+            role="search"
+            onSubmit={submitSearch}
+            className="relative min-w-0 flex-1"
+          >
             <label htmlFor={`${searchId}-mobile`} className="sr-only">
               جستجوی طرح
             </label>
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+            <Search
+              className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              aria-hidden
+            />
             <input
               id={`${searchId}-mobile`}
               type="search"
@@ -513,7 +600,11 @@ export default function HomeDiscovery({
                 id: option.id,
                 label: option.label,
                 active: query.attrs.includes(option.id),
-                href: listingHref(query, { attrs: toggleBrowseToken(query.attrs, option.id) }, filters),
+                href: listingHref(
+                  query,
+                  { attrs: toggleBrowseToken(query.attrs, option.id) },
+                  filters,
+                ),
               }))}
               sort={query.sort}
               onSort={changeSort}
@@ -523,7 +614,9 @@ export default function HomeDiscovery({
             />
             {query.q || query.attrs.length > 0 || query.sort !== "featured" ? (
               <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
-                <p className="text-xs text-muted">{total.toLocaleString("fa-IR")} طرح</p>
+                <p className="text-xs text-muted">
+                  {total.toLocaleString("fa-IR")} طرح
+                </p>
                 {query.q ? (
                   <BrowseLink
                     href={listingHref(query, { q: "" }, filters)}
@@ -537,7 +630,11 @@ export default function HomeDiscovery({
                 {query.attrs.map((id) => (
                   <BrowseLink
                     key={id}
-                    href={listingHref(query, { attrs: query.attrs.filter((value) => value !== id) }, filters)}
+                    href={listingHref(
+                      query,
+                      { attrs: query.attrs.filter((value) => value !== id) },
+                      filters,
+                    )}
                     className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-xs"
                   >
                     {optionLabel(shell, id)}
@@ -545,7 +642,10 @@ export default function HomeDiscovery({
                     <span className="sr-only">حذف فیلتر</span>
                   </BrowseLink>
                 ))}
-                <BrowseLink href="/" className="text-xs font-bold text-[#C4C0FF] hover:underline">
+                <BrowseLink
+                  href="/"
+                  className="text-xs font-bold text-[#C4C0FF] hover:underline"
+                >
                   پاک کردن همه
                 </BrowseLink>
               </div>
@@ -570,7 +670,8 @@ export default function HomeDiscovery({
             {loadingMore ? "در حال بارگذاری طرح‌های بیشتر..." : null}
             {!hasMore && items.length > 0 ? (
               <p>
-                {items.length.toLocaleString("fa-IR")} از {total.toLocaleString("fa-IR")} طرح
+                {items.length.toLocaleString("fa-IR")} از{" "}
+                {total.toLocaleString("fa-IR")} طرح
               </p>
             ) : null}
           </div>
@@ -580,7 +681,10 @@ export default function HomeDiscovery({
           <aside className="mt-6 space-y-4 xl:order-3 xl:mt-0">
             {featured ? (
               <article className="overflow-hidden rounded-2xl border border-border bg-card">
-                <Link href={featured.href} className="relative block aspect-[4/3] bg-surface">
+                <Link
+                  href={featured.href}
+                  className="relative block aspect-[4/3] bg-surface"
+                >
                   {featured.image ? (
                     <Image
                       src={designedAssetUrl(featured.image)}
@@ -592,7 +696,9 @@ export default function HomeDiscovery({
                   ) : null}
                 </Link>
                 <div className="space-y-2 p-3">
-                  <h2 className="text-sm font-black text-foreground">کالکشن‌های منتخب</h2>
+                  <h2 className="text-sm font-black text-foreground">
+                    کالکشن‌های منتخب
+                  </h2>
                   <p className="line-clamp-2 text-xs leading-5 text-muted">
                     {featured.description || featured.title}
                   </p>
@@ -608,8 +714,13 @@ export default function HomeDiscovery({
             {rail ? (
               <div>
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <h2 className="text-base font-black text-foreground">پرفروش‌ترین‌ها</h2>
-                  <Link href={rail.href} className="text-xs font-bold text-[#C4C0FF] hover:underline">
+                  <h2 className="text-base font-black text-foreground">
+                    پرفروش‌ترین‌ها
+                  </h2>
+                  <Link
+                    href={rail.href}
+                    className="text-xs font-bold text-[#C4C0FF] hover:underline"
+                  >
                     مشاهده همه
                   </Link>
                 </div>
@@ -634,8 +745,14 @@ export default function HomeDiscovery({
                             ) : null}
                           </span>
                           <span className="min-w-0">
-                            <span className="line-clamp-2 block text-sm font-bold text-foreground">{design.title}</span>
-                            {priceLabel ? <span className="mt-1 block text-xs text-muted">{priceLabel}</span> : null}
+                            <span className="line-clamp-2 block text-sm font-bold text-foreground">
+                              {design.title}
+                            </span>
+                            {priceLabel ? (
+                              <span className="mt-1 block text-xs text-muted">
+                                {priceLabel}
+                              </span>
+                            ) : null}
                           </span>
                         </Link>
                       </li>
@@ -647,7 +764,9 @@ export default function HomeDiscovery({
           </aside>
         ) : null}
 
-        <aside ref={filtersRef} className="hidden xl:order-1 xl:block">{renderFilters()}</aside>
+        <aside ref={filtersRef} className="hidden xl:order-1 xl:block">
+          {renderFilters()}
+        </aside>
       </div>
 
       <div
@@ -675,13 +794,31 @@ export default function HomeDiscovery({
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h2 className="text-sm font-black">فیلترها</h2>
-            <button type="button" onClick={() => setDrawerOpen(false)} aria-label="بستن" className="rounded-lg p-2">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="بستن"
+              className="rounded-lg p-2"
+            >
               <X className="h-4 w-4" aria-hidden />
             </button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">{renderFilters()}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            {renderFilters()}
+          </div>
         </div>
       </div>
     </section>
   );
+}
+export default function HomeDiscovery(props: Props) {
+  const queryKey = [
+    props.query.q,
+    props.query.sort,
+    props.query.attrs.join(","),
+    props.pageCount,
+    props.designs.map((design) => design.id).join(","),
+  ].join("|");
+
+  return <HomeDiscoveryContent key={queryKey} {...props} />;
 }

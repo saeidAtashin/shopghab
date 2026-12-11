@@ -3,16 +3,28 @@ import {
   Images,
   PackageSearch,
   PenLine,
-  type LucideIcon,
+  type LucideProps,
 } from "lucide-react";
 
-const NAV_ICONS: Record<string, LucideIcon> = {
-  "/": Home,
-  "/designs": Images,
-  "/create": PenLine,
-  "/tracking": PackageSearch,
+type NavIconProps = LucideProps & {
+  href: string;
 };
 
-export function navItemIcon(href: string): LucideIcon | null {
-  return NAV_ICONS[href] ?? null;
+export function NavItemIcon({ href, ...props }: NavIconProps) {
+  switch (href) {
+    case "/":
+      return <Home {...props} />;
+
+    case "/designs":
+      return <Images {...props} />;
+
+    case "/create":
+      return <PenLine {...props} />;
+
+    case "/tracking":
+      return <PackageSearch {...props} />;
+
+    default:
+      return null;
+  }
 }

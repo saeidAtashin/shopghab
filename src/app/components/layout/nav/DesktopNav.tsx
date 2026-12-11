@@ -5,74 +5,85 @@ import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { desktopNavItems, type SiteNavBranch, type SiteNavItem } from "@/lib/site-nav";
+import {
+  desktopNavItems,
+  type SiteNavBranch,
+  type SiteNavItem,
+} from "@/lib/site-nav";
 import { cn } from "@/lib/utils";
 
 import { isNavActive } from "./is-nav-active";
-import { navItemIcon } from "./nav-icons";
-import { ICON_SIZE, navBarLabelClass } from "./nav-styles";
+import { NavItemIcon } from "./nav-icons";
+import { ICON_SIZE } from "./nav-styles";
+
+const menuItemClass =
+  "flex w-full items-center rounded-xl px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-surface hover:text-[#C4C0FF] focus-visible:bg-surface focus-visible:outline-none";
 
 function LeafLink({
   href,
   title,
   active,
-  className,
 }: {
   href: string;
   title: string;
   active: boolean;
-  className?: string;
 }) {
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative inline-flex items-center px-3 py-2 text-sm font-medium transition-colors xl:px-4",
-        navBarLabelClass,
-        active ? "text-[#C4C0FF]" : "text-white hover:text-[#C4C0FF]",
-        className,
+        "relative inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13px] font-bold transition-all duration-200 2xl:px-3.5",
+        active
+          ? "bg-[#5145FF]/15 text-[#DCD9FF] shadow-[inset_0_0_0_1px_rgba(110,98,255,0.18)]"
+          : "text-white/75 hover:bg-white/[0.06] hover:text-white",
       )}
     >
-      {title}
-      <span
-        className={cn(
-          "absolute bottom-0 left-1/2 h-0.5 -translate-x-1/2 bg-[#5145FF] transition-all",
-          active ? "w-1/2" : "w-0 group-hover:w-1/2",
-        )}
+      <NavItemIcon
+        href={href}
+        size={ICON_SIZE}
+        className={active ? "text-[#BDB7FF]" : "text-white/55"}
+        aria-hidden="true"
       />
+
+      <span>{title}</span>
+
+      {active ? (
+        <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#766BFF]" />
+      ) : null}
     </Link>
   );
 }
-
-const menuItemClass =
-  "block rounded-xl px-4 py-2.5 text-sm text-foreground transition-colors hover:bg-surface hover:text-[#C4C0FF]";
 
 function BrandFlyout({ sub }: { sub: SiteNavBranch }) {
   return (
     <div className="group/brand relative">
       <Link
         href={sub.href}
-        className="flex items-center justify-between rounded-xl px-4 py-2.5 text-sm text-foreground transition-colors hover:bg-surface hover:text-[#C4C0FF]"
+        className={cn(menuItemClass, "justify-between gap-3")}
       >
         <span>{sub.title}</span>
         <ChevronDown
           size={ICON_SIZE}
-          aria-hidden
-          className="rotate-90 opacity-70 transition-opacity group-hover/brand:opacity-100 group-focus-within/brand:opacity-100"
+          className="rotate-90 text-muted transition-colors group-hover/brand:text-[#C4C0FF]"
+          aria-hidden="true"
         />
       </Link>
+
       <div
         className={cn(
-          "invisible absolute top-0 z-20 w-52 ps-2 opacity-0 transition-all duration-200",
-          "start-[calc(100%-0.5rem)]",
-          "group-hover/brand:visible group-hover/brand:start-full group-hover/brand:opacity-100",
-          "group-focus-within/brand:visible group-focus-within/brand:start-full group-focus-within/brand:opacity-100",
+          "invisible absolute end-full top-0 z-30 w-56 pe-2 opacity-0 transition-all duration-200",
+          "group-hover/brand:visible group-hover/brand:opacity-100",
+          "group-focus-within/brand:visible group-focus-within/brand:opacity-100",
         )}
       >
-        <div className="rounded-2xl border border-border bg-card p-2 shadow-2xl shadow-black/50">
+        <div className="rounded-2xl border border-border bg-card/95 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.4)] backdrop-blur-xl">
           {sub.children?.map((series) => (
-            <Link key={series.href} href={series.href} className={menuItemClass}>
+            <Link
+              key={series.href}
+              href={series.href}
+              className={menuItemClass}
+            >
               {series.title}
             </Link>
           ))}
@@ -82,107 +93,151 @@ function BrandFlyout({ sub }: { sub: SiteNavBranch }) {
   );
 }
 
-function DesktopMenuItem({ item }: { item: SiteNavItem }) {
-  const pathname = usePathname();
+function DesktopMenuItem({
+  item,
+  pathname,
+}: {
+  item: SiteNavItem;
+  pathname: string;
+}) {
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  const open = pinned || hovered;
+
+  const open = pinned || hovered || focused;
+
   const active =
     item.title === "دسته‌بندی‌ها"
       ? pathname.startsWith("/designs/category")
       : item.title === "طرح‌ها"
         ? pathname === "/designs" ||
-          (pathname.startsWith("/designs/") && !pathname.startsWith("/designs/category"))
+          (pathname.startsWith("/designs/") &&
+            !pathname.startsWith("/designs/category"))
         : isNavActive(pathname, item.href);
-  const Icon = navItemIcon(item.href);
-
-  useEffect(() => {
-    setPinned(false);
-    setHovered(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
 
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setPinned(false);
-        setHovered(false);
+    const closeMenu = () => {
+      setPinned(false);
+      setHovered(false);
+      setFocused(false);
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+
+      if (target instanceof Node && !rootRef.current?.contains(target)) {
+        closeMenu();
       }
     };
 
-    const handleEscape = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setPinned(false);
-        setHovered(false);
+        closeMenu();
       }
     };
 
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleEscape);
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleEscape);
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open]);
 
   if (!item.children) {
-    return (
-      <LeafLink href={item.href} title={item.title} active={active} />
-    );
+    return <LeafLink href={item.href} title={item.title} active={active} />;
   }
 
   return (
     <div
       ref={rootRef}
-      className="relative px-2 py-2 xl:px-3"
+      className="relative flex h-10 shrink-0 items-center"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(event) => {
+        const nextTarget = event.relatedTarget;
+
+        if (
+          !(nextTarget instanceof Node) ||
+          !rootRef.current?.contains(nextTarget)
+        ) {
+          setFocused(false);
+        }
+      }}
     >
-      <div className="flex items-center gap-0.5">
+      <div
+        className={cn(
+          "flex h-10 items-center gap-0.5 rounded-xl px-2 transition-colors",
+          active || open ? "bg-white/[0.06]" : "hover:bg-white/[0.04]",
+        )}
+      >
         <Link
           href={item.href}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "inline-flex items-center gap-1.5 text-sm font-medium transition-colors",
-            navBarLabelClass,
-            active ? "text-[#C4C0FF]" : "text-white hover:text-[#C4C0FF]",
+            "inline-flex h-full items-center gap-2 whitespace-nowrap px-1 text-[13px] font-bold transition-colors",
+            active || open
+              ? "text-[#DCD9FF]"
+              : "text-white/75 hover:text-white",
           )}
         >
-          {Icon ? <Icon size={ICON_SIZE} aria-hidden /> : null}
+          <NavItemIcon
+            href={item.href}
+            size={ICON_SIZE}
+            className={active || open ? "text-[#BDB7FF]" : "text-white/55"}
+            aria-hidden="true"
+          />
+
           {item.title}
         </Link>
+
         <button
           type="button"
           aria-expanded={open}
           aria-controls={menuId}
-          aria-label={`${item.title} — زیرمنو`}
+          aria-haspopup="true"
+          aria-label={`${item.title}، نمایش زیرمنو`}
           className={cn(
-            "flex items-center rounded-md p-0.5 text-white transition-colors hover:text-[#C4C0FF]",
-            navBarLabelClass,
+            "inline-flex h-8 w-7 items-center justify-center rounded-lg text-white/55 transition-all hover:bg-white/[0.08] hover:text-white",
+            open && "text-[#C4C0FF]",
           )}
           onClick={() => setPinned((value) => !value)}
         >
           <ChevronDown
             size={ICON_SIZE}
-            aria-hidden
-            className={cn("transition-transform duration-300", open && "rotate-180")}
+            className={cn(
+              "transition-transform duration-200",
+              open && "rotate-180",
+            )}
+            aria-hidden="true"
           />
         </button>
       </div>
 
       <div
         id={menuId}
+        aria-hidden={!open}
         className={cn(
-          "absolute top-full start-0 z-10 w-56 pt-2 transition-all duration-300",
+          "absolute start-0 top-full z-40 w-60 pt-3 transition-all duration-200",
           open
             ? "visible translate-y-0 opacity-100"
             : "invisible translate-y-2 opacity-0",
         )}
       >
-        <div className="rounded-2xl border border-border bg-card p-2 shadow-2xl shadow-black/50">
+        <div className="rounded-2xl border border-border bg-card/95 p-2 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+          <div className="mb-2 border-b border-border px-3 pb-2 pt-1">
+            <p className="text-[11px] font-medium text-muted">
+              مشاهده {item.title}
+            </p>
+          </div>
+
           {item.children.map((sub) =>
             sub.children ? (
               <BrandFlyout key={sub.href} sub={sub} />
@@ -199,13 +254,20 @@ function DesktopMenuItem({ item }: { item: SiteNavItem }) {
 }
 
 export default function DesktopNav() {
+  const pathname = usePathname();
+
   return (
     <nav
-      className="hidden items-center justify-center gap-0.5 lg:flex xl:gap-1"
       aria-label="منوی اصلی"
+      dir="rtl"
+      className="flex min-w-0 items-center gap-1 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1"
     >
       {desktopNavItems.map((item) => (
-        <DesktopMenuItem key={`${item.title}-${item.href}`} item={item} />
+        <DesktopMenuItem
+          key={`${pathname}-${item.title}-${item.href}`}
+          item={item}
+          pathname={pathname}
+        />
       ))}
     </nav>
   );

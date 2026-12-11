@@ -18,9 +18,9 @@ export default function Navbar() {
   const pathname = usePathname();
   const { itemCount, cartBounce } = useShopCart();
 
-  // The drawer is automatically closed when the route changes.
   const [openPath, setOpenPath] = useState<string | null>(null);
-  const isDrawerOpen = openPath !== null && openPath === pathname;
+
+  const isDrawerOpen = openPath === pathname;
 
   function toggleDrawer() {
     setOpenPath((current) => (current === pathname ? null : pathname));
@@ -32,13 +32,14 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="site-chrome fixed inset-x-0 top-0 z-50 h-14 border-b border-white/10 bg-[#080D18]/95 backdrop-blur-md xl:h-[4.5rem]">
-        {/* Mobile Navbar */}
+      <header className="site-chrome fixed inset-x-0 top-0 z-50 h-14 border-b border-white/[0.08] bg-[#080D18]/95 shadow-[0_12px_40px_rgba(0,0,0,0.16)] backdrop-blur-2xl xl:h-[4.5rem]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-[#665BFF]/70 to-transparent" />
+
+        {/* Mobile */}
         <div
           dir="rtl"
           className="grid h-full grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 px-3 xl:hidden"
         >
-          {/* Menu: right side */}
           <div className="flex justify-self-start">
             <button
               type="button"
@@ -57,12 +58,10 @@ export default function Navbar() {
             </button>
           </div>
 
-          {/* Logo: centered */}
           <div className="flex min-w-0 justify-center overflow-hidden">
             <SiteLogo onMedia className="origin-center scale-90" />
           </div>
 
-          {/* Cart: left side */}
           <div className="flex justify-self-end">
             <CartNavLink
               itemCount={itemCount}
@@ -72,24 +71,31 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Desktop Navbar */}
+        {/* Desktop */}
         <div
           dir="rtl"
-          className="mx-auto hidden h-full max-w-[90rem] items-center gap-4 px-4 sm:px-6 xl:flex"
+          className="mx-auto hidden h-full max-w-[90rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5 px-6 xl:grid 2xl:gap-7"
         >
-          <div className="shrink-0">
-            <SiteLogo onMedia />
+          {/* Right: Brand */}
+          <div className="flex min-w-0 items-center">
+            <SiteLogo
+              onMedia
+              className="gap-3"
+              markClassName="transition-transform duration-300 group-hover:rotate-[-4deg]"
+            />
           </div>
 
-          <div className="min-w-0">
+          {/* Center: Navigation and search */}
+          <div className="flex min-w-0 items-center gap-4 2xl:gap-6">
             <DesktopNav />
+
+            <div className="ms-auto w-[clamp(13rem,18vw,18rem)] shrink-0">
+              <NavSearch />
+            </div>
           </div>
 
-          <div className="ms-auto hidden w-52 shrink-0 lg:block xl:w-64">
-            <NavSearch />
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
+          {/* Left: Account and cart */}
+          <div className="flex shrink-0 items-center">
             <NavActions layout="bar" />
           </div>
         </div>

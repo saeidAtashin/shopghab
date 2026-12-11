@@ -17,7 +17,19 @@ const receiveTransition = {
   ease: "easeOut" as const,
 };
 
-export default function CartNavLink({ itemCount, receiving, className, onClick }: Props) {
+export default function CartNavLink({
+  itemCount,
+  receiving,
+  className,
+  onClick,
+}: Props) {
+  const accessibleLabel =
+    itemCount > 0
+      ? `سبد خرید، ${itemCount.toLocaleString("fa-IR")} کالا`
+      : "سبد خرید";
+
+  const badgeLabel = itemCount > 99 ? "۹۹+" : itemCount.toLocaleString("fa-IR");
+
   return (
     <motion.div
       animate={receiving ? { scale: [1, 0.88, 1.12, 1] } : { scale: 1 }}
@@ -28,13 +40,14 @@ export default function CartNavLink({ itemCount, receiving, className, onClick }
         href="/cart"
         data-shop-cart-target
         onClick={onClick}
-        className={`relative ${className ?? ""}`}
-        aria-label="سبد خرید"
+        className={`relative inline-flex ${className ?? ""}`}
+        aria-label={accessibleLabel}
+        title="سبد خرید"
       >
         {receiving ? (
           <motion.span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-lg border-2 border-[#5145FF]/70"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-xl border-2 border-[#766BFF]/70"
             initial={{ scale: 0.6, opacity: 0.7 }}
             animate={{ scale: 1.6, opacity: 0 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
@@ -50,17 +63,21 @@ export default function CartNavLink({ itemCount, receiving, className, onClick }
           }
           transition={receiving ? receiveTransition : { duration: 0.2 }}
         >
-          <ShoppingCart size={18} />
+          <ShoppingCart size={19} aria-hidden="true" />
         </motion.span>
 
         {itemCount > 0 ? (
           <motion.span
             key={itemCount}
-            className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#5145FF] px-1 text-[10px] font-bold text-white"
+            className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#080D18] bg-[#6255FF] px-1 text-[10px] font-extrabold leading-none text-white shadow-lg shadow-[#5145FF]/25"
             animate={receiving ? { scale: [1, 1.35, 1] } : { scale: 1 }}
-            transition={receiving ? { duration: 0.45, ease: "easeOut" } : { duration: 0.2 }}
+            transition={
+              receiving
+                ? { duration: 0.45, ease: "easeOut" }
+                : { duration: 0.2 }
+            }
           >
-            {itemCount}
+            {badgeLabel}
           </motion.span>
         ) : null}
       </Link>
