@@ -2,6 +2,10 @@
 services:
   shopghab:
     image: shopghab-shopghab:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+
     container_name: shopghab
     restart: unless-stopped
 
