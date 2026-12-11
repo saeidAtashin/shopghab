@@ -16,7 +16,7 @@ export default function HomeMobileDock() {
 
   const tabs = [
     { href: "/", label: "خانه", icon: Home, active: pathname === "/" },
-    { href: "/designs", label: "دسته‌بندی‌ها", icon: LayoutGrid, active: pathname.startsWith("/designs") },
+    { href: "/designs", label: "طرح‌ها", icon: LayoutGrid, active: pathname.startsWith("/designs") },
     { href: "/cart", label: "سبد خرید", icon: ShoppingCart, active: pathname === "/cart", count: itemCount },
     { href: profileHref, label: "پروفایل", icon: UserRound, active: pathname === profileHref },
   ] as const;

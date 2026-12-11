@@ -39,7 +39,6 @@ function buildCaseDesignNavChildren(): SiteNavBranch[] {
 export const desktopNavItems: SiteNavItem[] = [
   { title: "صفحه اصلی", href: "/" },
   { title: "طرح‌ها", href: "/designs" },
-  { title: "دسته‌بندی‌ها", href: "/designs" },
   { title: "درباره ما", href: "/about-us" },
   { title: "تماس با ما", href: "/contact" },
 ];
