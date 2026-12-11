@@ -83,7 +83,7 @@ function StepIndicator({
   return (
     <nav
       aria-label="مراحل انتخاب گوشی"
-      className="flex items-center gap-1 px-5 py-3"
+      className="flex items-center gap-0 px-0 py-0"
     >
       {STEPS.map((item, idx) => {
         const done = idx < currentIdx;
@@ -107,7 +107,7 @@ function StepIndicator({
               aria-current={active ? "step" : undefined}
               onClick={() => navigable && onStepClick(item.id)}
               className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition sm:px-3",
+                "flex shrink-0 items-center gap-1 rounded-full px-1.5 py-1 text-[11px] font-semibold transition sm:px-2",
                 active && "bg-cyan-500/15 text-cyan-400",
                 done && !active && "text-cyan-400/80",
                 !active && !done && "text-muted",
@@ -339,72 +339,73 @@ export default function ApplyTemplateWizard({
           className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border sm:hidden"
         />
 
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border p-4 sm:p-5">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background/50 p-1.5">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+          {/* طرح انتخابی */}
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="flex h-11 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background/50 p-0.5">
               <Image
                 src={designedAssetUrl(template.thumbnail)}
                 alt=""
                 width={36}
                 height={72}
-                sizes="72px"
-                className="h-[72px] w-auto object-contain"
+                sizes="36px"
+                className="h-10 w-auto object-contain"
               />
             </div>
+
             <div className="min-w-0 flex-1">
-              <h3 className="text-base font-black text-foreground sm:text-lg px-1">
-                طرح انتخابی:{" "}
-              </h3>
-              <p
-                className="mt-0.5 line-clamp-2 text-xs text-muted sm:text-sm"
-                title={title ? title : template.title}
-              >
-                {title ? title : template.title}
+              <p className="text-[10px] font-semibold text-muted">
+                طرح انتخابی
               </p>
-              <p className="mt-1 hidden text-xs text-muted sm:block">
-                {intent === "premade"
-                  ? "مدل گوشی را انتخاب کنید تا همین طرح به سبد خرید اضافه شود."
-                  : intent === "custom"
-                    ? "مدل گوشی را انتخاب کنید تا طراحی اختصاصی در ادیتور شروع شود."
-                    : "مدل گوشی را انتخاب کنید، سپس خرید طرح آماده یا طراحی اختصاصی را مشخص کنید."}
+              <p
+                className="truncate text-xs font-bold text-foreground"
+                title={title || template.title}
+              >
+                {title || template.title}
               </p>
             </div>
           </div>
+
+          {/* مراحل */}
+          <div className="shrink-0">
+            <StepIndicator
+              current={step}
+              brandLocked={brandLocked}
+              modelLocked={modelLocked}
+              onStepClick={handleStepClick}
+            />
+          </div>
+
+          {/* بستن */}
           <button
             type="button"
             onClick={handleClose}
             className="shrink-0 rounded-lg p-2 text-muted transition hover:bg-surface hover:text-foreground"
             aria-label="بستن"
           >
-            <X size={20} />
+            <X size={19} />
           </button>
         </div>
 
-        <div className="shrink-0 border-b border-border">
-          <StepIndicator
-            current={step}
-            brandLocked={brandLocked}
-            modelLocked={modelLocked}
-            onStepClick={handleStepClick}
-          />
-        </div>
+        {step === "brand" ? (
+          <div className="shrink-0 px-4 pt-3 sm:px-5">
+            <SuggestedPhoneCard
+              suggestions={suggestions}
+              navigatesOnPick={intent === "custom"}
+              onPick={(pick) => {
+                setBrandSlug(pick.brandSlug);
+                handleContinue(pick.modelSlug, pick.brandSlug);
+              }}
+            />
 
-        <div className="shrink-0 px-4 pt-4 empty:hidden sm:px-5">
-          <SuggestedPhoneCard
-            suggestions={suggestions}
-            navigatesOnPick={intent === "custom"}
-            onPick={(pick) => {
-              setBrandSlug(pick.brandSlug);
-              handleContinue(pick.modelSlug, pick.brandSlug);
-            }}
-          />
-          <h2
-            id="apply-template-wizard-title"
-            className="text-base font-black text-foreground sm:text-lg mt-4 border-t-2 border-border pt-4 px-1"
-          >
-            انتخاب گوشی
-          </h2>
-        </div>
+            <h2
+              id="apply-template-wizard-title"
+              className="mt-3 pt-3 text-lg font-black text-foreground"
+            >
+              انتخاب گوشی
+            </h2>
+          </div>
+        ) : null}
 
         <div className="flex min-h-0 flex-1 flex-col">
           {step === "brand" ? (
@@ -436,22 +437,22 @@ export default function ApplyTemplateWizard({
 
           {step === "model" && brandSlug ? (
             <div ref={modelStepRef} className="flex min-h-0 flex-1 flex-col">
-              <div className="shrink-0 space-y-3 border-b border-border px-4 py-3 sm:px-5">
+              <div className="shrink-0 space-y-2 border-b border-border px-3 py-2 sm:px-4">
+                {" "}
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-foreground">
+                  <p className="text-xs font-bold text-foreground">
                     مدل {brand?.name ?? "گوشی"} را انتخاب کنید
                   </p>
                   {!brandLocked ? (
                     <button
                       type="button"
                       onClick={() => setStep("brand")}
-                      className="inline-flex min-h-11 shrink-0 items-center text-xs text-cyan-400 hover:underline"
+                      className="inline-flex min-h-8 shrink-0 items-center text-xs text-cyan-400 hover:underline"
                     >
                       تغییر برند
                     </button>
                   ) : null}
                 </div>
-
                 <div className="relative">
                   <Search
                     size={18}
@@ -463,7 +464,7 @@ export default function ApplyTemplateWizard({
                     onChange={(e) => setModelQuery(e.target.value)}
                     placeholder="جستجوی مدل…"
                     aria-label="جستجوی مدل گوشی"
-                    className="min-h-11 w-full rounded-xl border border-border bg-card/60 py-3 pl-4 pr-11 text-base text-foreground placeholder:text-muted transition focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+                    className="min-h-10 w-full rounded-xl border border-border bg-card/60 py-2 pl-4 pr-11 text-sm text-foreground placeholder:text-muted transition focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
                   />
                 </div>
                 <SeriesChips
@@ -473,7 +474,8 @@ export default function ApplyTemplateWizard({
                 />
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+              <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+                {" "}
                 {displayedModels.length === 0 ? (
                   <p className="rounded-xl border border-border bg-surface px-4 py-8 text-center text-sm text-muted">
                     مدلی یافت نشد.
