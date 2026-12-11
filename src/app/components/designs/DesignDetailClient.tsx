@@ -97,6 +97,8 @@ export default function DesignDetailClient({
     );
   }
 
+  console.log("title", title);
+
   return (
     <>
       <div className="grid gap-10 lg:grid-cols-2">
@@ -351,6 +353,7 @@ export default function DesignDetailClient({
           forkDesignId={forkDesignId}
           open
           onClose={() => setWizardOpen(false)}
+          title={title}
         />
       ) : null}
     </>

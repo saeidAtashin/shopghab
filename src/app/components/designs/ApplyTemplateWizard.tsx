@@ -52,6 +52,7 @@ type Props = {
   intent?: TemplatePurchaseIntent;
   /** Load this catalog design's original artwork in the editor instead of a static template. */
   forkDesignId?: string;
+  title?: string;
 };
 
 function stepIndex(step: Step): number {
@@ -143,6 +144,7 @@ export default function ApplyTemplateWizard({
   initialModelSlug,
   intent,
   forkDesignId,
+  title,
 }: Props) {
   const router = useRouter();
   const suggestions = usePhoneSuggestions();
@@ -338,7 +340,7 @@ export default function ApplyTemplateWizard({
         />
 
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border p-4 sm:p-5">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <div className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background/50 p-1.5">
               <Image
                 src={designedAssetUrl(template.thumbnail)}
@@ -350,17 +352,14 @@ export default function ApplyTemplateWizard({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <h2
-                id="apply-template-wizard-title"
-                className="text-base font-black text-foreground sm:text-lg"
-              >
-                انتخاب گوشی
-              </h2>
+              <h3 className="text-base font-black text-foreground sm:text-lg px-1">
+                طرح انتخابی:{" "}
+              </h3>
               <p
                 className="mt-0.5 line-clamp-2 text-xs text-muted sm:text-sm"
-                title={template.title}
+                title={title ? title : template.title}
               >
-                {template.title}
+                {title ? title : template.title}
               </p>
               <p className="mt-1 hidden text-xs text-muted sm:block">
                 {intent === "premade"
@@ -398,6 +397,12 @@ export default function ApplyTemplateWizard({
               handleContinue(pick.modelSlug, pick.brandSlug);
             }}
           />
+          <h2
+            id="apply-template-wizard-title"
+            className="text-base font-black text-foreground sm:text-lg mt-4 border-t-2 border-border pt-4 px-1"
+          >
+            انتخاب گوشی
+          </h2>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col">
