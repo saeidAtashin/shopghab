@@ -4,7 +4,7 @@ set -euo pipefail
 APP_DIR="/root/shopghab"
 VPS_IP="185.204.197.187"
 SSL_DST="/etc/nginx/ssl/shopghab.ir"
-SSL_SRC="$APP_DIR/deploy/ssl"
+SSL_SRC="/etc/shopghab-ssl"
 CONF_SSL="$APP_DIR/deploy/nginx/shopghab.ir.conf"
 CONF_HTTP="$APP_DIR/deploy/nginx/shopghab.ir.http.conf"
 
