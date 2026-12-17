@@ -29,11 +29,6 @@ export function cartLineLookupSlugs(line: CartLineItem): string[] {
     if (!ready) pushSlug(slugs, line.productId);
     return slugs;
   }
-  if (line.kind === "catalog") {
-    pushSlug(slugs, line.templateSlug);
-    pushSlug(slugs, line.modelSlug);
-    return slugs;
-  }
   pushSlug(slugs, line.modelSlug);
   return slugs;
 }
@@ -55,6 +50,21 @@ function collectRecords(payload: unknown): Record<string, unknown>[] {
     return list.filter((item): item is Record<string, unknown> => !!item && typeof item === "object");
   }
   return [record];
+}
+
+export function isEmptyProductList(payload: unknown): boolean {
+  if (Array.isArray(payload)) return payload.length === 0;
+  if (!payload || typeof payload !== "object") return false;
+  const record = payload as Record<string, unknown>;
+  const data = record.data;
+  const nested =
+    data && typeof data === "object" && !Array.isArray(data)
+      ? (data as Record<string, unknown>)
+      : undefined;
+  if (Array.isArray(record.results)) return record.results.length === 0;
+  if (Array.isArray(nested?.results)) return nested.results.length === 0;
+  if (Array.isArray(data)) return data.length === 0;
+  return false;
 }
 
 export function productIdMatchingSlug(payload: unknown, slug: string): number | null {
@@ -85,7 +95,9 @@ export async function findProductTypeIdBySlug(slug: string): Promise<number | nu
   const listed = await requestProduct(
     `/product/products?slug=${encodeURIComponent(trimmed)}`,
   );
-  const fromList = listed ? productIdMatchingSlug(listed, trimmed) : null;
+  if (!listed || isEmptyProductList(listed)) return null;
+
+  const fromList = productIdMatchingSlug(listed, trimmed);
   if (fromList !== null) return fromList;
 
   if (!SLUG_PATTERN.test(trimmed)) return null;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { cartLineLookupSlugs, productIdMatchingSlug } from "./product-type";
+import { cartLineLookupSlugs, isEmptyProductList, productIdMatchingSlug } from "./product-type";
 
 test("ready lines look up the case slug before the phone model", () => {
   assert.deepEqual(
@@ -10,20 +10,20 @@ test("ready lines look up the case slug before the phone model", () => {
   );
 });
 
-test("catalog and custom lines use their own slugs", () => {
+test("catalog and custom lines use the phone model slug", () => {
   assert.deepEqual(
     cartLineLookupSlugs({
       kind: "catalog",
-      templateSlug: "nebula",
-      previewUrl: "/designed/nebula.png",
+      templateSlug: "download-44",
+      previewUrl: "/designed/download-44.webp",
       qty: 1,
       unitPrice: 1,
-      title: "سحابی",
-      brandSlug: "apple",
-      modelSlug: "iphone-15",
-      caseTypeSlug: "clear",
+      title: "طرح",
+      brandSlug: "samsung",
+      modelSlug: "galaxy-s25-ultra",
+      caseTypeSlug: "matte",
     }),
-    ["nebula", "iphone-15"],
+    ["galaxy-s25-ultra"],
   );
   assert.deepEqual(
     cartLineLookupSlugs({
@@ -54,4 +54,15 @@ test("product lookup reads the wrapped results list", () => {
   assert.equal(productIdMatchingSlug(payload, "iphone-15"), 12);
   assert.equal(productIdMatchingSlug(payload, "missing"), null);
   assert.equal(productIdMatchingSlug({ id: 7, slug: "iphone-15" }, "iPhone-15"), 7);
+});
+
+test("an empty product list does not fall through to a detail request", () => {
+  assert.equal(
+    isEmptyProductList({
+      message: "Instances listed successfully",
+      data: { count: 0, next: null, previous: null, results: [] },
+    }),
+    true,
+  );
+  assert.equal(isEmptyProductList({ id: 7, slug: "galaxy-s25-ultra" }), false);
 });
