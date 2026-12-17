@@ -38,11 +38,24 @@ function buildUrl(path: string): string {
 
 export class ApiError extends Error {
   status: number;
+  reasons: string[];
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, reasons: string[] = []) {
     super(message);
     this.status = status;
+    this.reasons = reasons;
   }
+}
+
+function errorReasons(payload: unknown): string[] {
+  if (!payload || typeof payload !== "object" || !("details" in payload)) return [];
+  const details = (payload as { details?: unknown }).details;
+  if (!Array.isArray(details)) return [];
+  return details.flatMap((item) => {
+    if (!item || typeof item !== "object" || !("reason" in item)) return [];
+    const reason = (item as { reason?: unknown }).reason;
+    return typeof reason === "string" && reason.trim() ? [reason] : [];
+  });
 }
 
 type ApiRequestOptions = Omit<RequestInit, "headers"> & {
@@ -91,7 +104,7 @@ export async function apiRequest<T = unknown>(
         typeof (payload as { message?: unknown }).message === "string"
         ? (payload as { message: string }).message
         : `Request failed with status ${response.status}`;
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, errorReasons(payload));
   }
 
   return payload as T;

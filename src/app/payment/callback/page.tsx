@@ -37,7 +37,7 @@ export default function PaymentCallbackPage({ searchParams }: Props) {
         }
         try {
           const result = await verifyTorobPayPayment(params.orderId);
-          if (!result.success) {
+          if (result.success !== true) {
             setFailureMessage(result.message ?? null);
             setStatus("failed");
             return;

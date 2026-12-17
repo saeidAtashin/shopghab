@@ -50,9 +50,11 @@ import {
 
 import {
   checkTorobPayEligibility,
+  parseTorobOrderId,
   requestTorobPayPayment,
+  TorobPayPaymentError,
+  TOROBPAY_MAX_TOMAN,
   TOROBPAY_MIN_TOMAN,
-  type TorobPayCartItem,
 } from "@/lib/payments/torobpay";
 import { requestZarinPalPayment } from "@/lib/payments/zarinpal";
 
@@ -65,7 +67,7 @@ import {
 import { formatToman, submitShopOrder } from "@/lib/shop";
 import { linePreview } from "@/lib/shop/line-preview";
 import { getReadyCaseById } from "@/lib/cases/ready.static";
-import { getCartItemKey, type CartLineItem } from "@/lib/shop/types";
+import { getCartItemKey } from "@/lib/shop/types";
 
 // --------------------------------------------------
 // Types & Constants
@@ -226,33 +228,15 @@ function normalizePostalCode(value: string): string {
   return digits.slice(0, 10);
 }
 
-function toTorobCartItems(items: CartLineItem[]): TorobPayCartItem[] {
-  const result: TorobPayCartItem[] = [];
-
-  for (const item of items) {
-    if (item.kind === "ready") {
-      const product = getReadyCaseById(item.productId);
-      if (!product) continue;
-      result.push({
-        id: product.id,
-        name: product.title,
-        count: item.qty,
-        amount: product.price,
-        category: product.caseTypeSlug || "قاب",
-      });
-      continue;
-    }
-
-    result.push({
-      id: item.kind === "catalog" ? item.templateSlug : item.designId,
-      name: item.title.trim() || "قاب موبایل",
-      count: item.qty,
-      amount: item.unitPrice,
-      category: item.caseTypeSlug || "قاب",
-    });
-  }
-
-  return result;
+function torobOrderAddress(
+  street: string,
+  province: string,
+  city: string,
+  postalCode: string,
+): string {
+  return [street.trim(), `${province.trim()}، ${city.trim()}`, `کد پستی: ${postalCode}`]
+    .filter((part) => part.trim().length > 0)
+    .join("\n");
 }
 
 // --------------------------------------------------
@@ -395,6 +379,7 @@ export default function CheckoutPageClient() {
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [torobEligible, setTorobEligible] = useState(false);
+  const [torobTitle, setTorobTitle] = useState("");
   const [torobDescription, setTorobDescription] = useState("");
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("zarinpal");
@@ -418,8 +403,9 @@ export default function CheckoutPageClient() {
   }, []);
 
   useEffect(() => {
-    if (subtotal < TOROBPAY_MIN_TOMAN) {
+    if (subtotal < TOROBPAY_MIN_TOMAN || subtotal > TOROBPAY_MAX_TOMAN) {
       setTorobEligible(false);
+      setTorobTitle("");
       setTorobDescription("");
       setPaymentMethod((current) => (current === "torobpay" ? "zarinpal" : current));
       return;
@@ -432,6 +418,7 @@ export default function CheckoutPageClient() {
       .then((result) => {
         if (!active) return;
         setTorobEligible(result.eligible);
+        setTorobTitle(result.title?.trim() || "");
         setTorobDescription(result.description?.trim() || "");
         if (!result.eligible) {
           setPaymentMethod((current) =>
@@ -504,6 +491,7 @@ export default function CheckoutPageClient() {
         onlineOption,
         {
           ...TOROB_PAYMENT_OPTION,
+          title: torobTitle || TOROB_PAYMENT_OPTION.title,
           description: torobDescription || TOROB_PAYMENT_OPTION.description,
         },
         cardOption,
@@ -704,7 +692,9 @@ export default function CheckoutPageClient() {
     const payload = {
       name: name.trim(),
       phone,
-      address: address.trim(),
+      address: isTorobPay
+        ? torobOrderAddress(address, province, city, postalCode)
+        : address.trim(),
       note: note.trim() || undefined,
       items,
     };
@@ -766,6 +756,11 @@ export default function CheckoutPageClient() {
     const order = await submitShopOrder(payload);
 
     if (isTorobPay) {
+      const torobOrderId = parseTorobOrderId(order.orderId);
+      if (torobOrderId === null) {
+        throw new Error("سفارش برای پرداخت ترب‌پی ثبت نشد.");
+      }
+
       const recordResponse = await fetch("/api/shop/orders/record", {
         method: "POST",
         headers: {
@@ -786,22 +781,7 @@ export default function CheckoutPageClient() {
         throw new Error(result.error || "ثبت اطلاعات سفارش انجام نشد.");
       }
 
-      const torobItems = toTorobCartItems(items);
-      if (torobItems.length === 0) {
-        throw new Error("سبد خرید شما خالی است.");
-      }
-
-      const payment = await requestTorobPayPayment({
-        orderId: order.orderId,
-        amount: order.amount || subtotal,
-        name: payload.name,
-        phone: payload.phone,
-        address: payload.address,
-        province: province.trim(),
-        city: city.trim(),
-        postalCode,
-        items: torobItems,
-      });
+      const payment = await requestTorobPayPayment(torobOrderId);
 
       clearCart();
       window.location.href = payment.paymentUrl;
@@ -881,6 +861,14 @@ export default function CheckoutPageClient() {
     } catch (error) {
       if (error instanceof VerificationCancelledError) {
         return;
+      }
+
+      if (error instanceof TorobPayPaymentError && error.focusPostalCode) {
+        setErrors((current) => ({
+          ...current,
+          postalCode: error.message,
+        }));
+        document.getElementById("checkout-postalCode")?.focus();
       }
 
       setSubmitError(
