@@ -4,6 +4,7 @@ export type PaymentRequestInput = {
   orderId: string;
   amount: number;
   callbackUrl: string;
+  payment_method_id: number;
 };
 
 export type PaymentRequestResponse = {

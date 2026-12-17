@@ -37,6 +37,7 @@ export type ShopOrderPayload = {
   address?: string;
   note?: string;
   items: CartLineItem[];
+  payment_method_id?: number;
 };
 
 export type ShopOrderResponse = {

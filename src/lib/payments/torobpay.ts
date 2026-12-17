@@ -90,13 +90,14 @@ export async function checkTorobPayEligibility(
 
 export async function requestTorobPayPayment(
   orderId: number,
+  paymentMethodId: number,
 ): Promise<TorobPayRequestResponse> {
   try {
     const result = await apiRequest<TorobPayRequestResponse>(
       "/order/payments/torobpay/request",
       {
         method: "POST",
-        body: JSON.stringify({ orderId }),
+        body: JSON.stringify({ orderId, payment_method_id: paymentMethodId }),
         headers: { "Content-Type": "application/json" },
       },
     );

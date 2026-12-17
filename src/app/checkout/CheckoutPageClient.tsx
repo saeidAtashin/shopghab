@@ -56,7 +56,12 @@ import {
   TOROBPAY_MAX_TOMAN,
   TOROBPAY_MIN_TOMAN,
 } from "@/lib/payments/torobpay";
-import { listPaymentMethods, requestDigiPayPayment } from "@/lib/payments/digipay";
+import {
+  listedPaymentMethodId,
+  listPaymentMethods,
+  requestDigiPayPayment,
+  type ListedPaymentMethod,
+} from "@/lib/payments/digipay";
 import { requestZarinPalPayment } from "@/lib/payments/zarinpal";
 
 import {
@@ -348,6 +353,7 @@ export default function CheckoutPageClient() {
   const [torobTitle, setTorobTitle] = useState("");
   const [torobDescription, setTorobDescription] = useState("");
   const [digipayOption, setDigipayOption] = useState<PaymentOption | null>(null);
+  const [listedMethods, setListedMethods] = useState<ListedPaymentMethod[]>([]);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("zarinpal");
 
@@ -404,6 +410,7 @@ export default function CheckoutPageClient() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
+      setListedMethods([]);
       setDigipayOption(null);
       setPaymentMethod((current) => (current === "digipay" ? "zarinpal" : current));
       return;
@@ -415,7 +422,8 @@ export default function CheckoutPageClient() {
     void listPaymentMethods(controller.signal)
       .then((methods) => {
         if (!active) return;
-        const digipay = methods.find((method) => method.code === "digipay");
+        setListedMethods(methods);
+        const digipay = methods.find((method) => method.code.trim().toLowerCase() === "digipay");
         if (!digipay) {
           setDigipayOption(null);
           setPaymentMethod((current) => (current === "digipay" ? "zarinpal" : current));
@@ -429,6 +437,7 @@ export default function CheckoutPageClient() {
       })
       .catch(() => {
         if (!active) return;
+        setListedMethods([]);
         setDigipayOption(null);
         setPaymentMethod((current) => (current === "digipay" ? "zarinpal" : current));
       });
@@ -696,12 +705,27 @@ export default function CheckoutPageClient() {
   async function processPayment() {
     setLoading(true);
 
+    const onlineMethodId = isCardToCard
+      ? null
+      : listedPaymentMethodId(
+          listedMethods,
+          paymentMethod === "torobpay"
+            ? "torobpay"
+            : paymentMethod === "digipay"
+              ? "digipay"
+              : "zarinpal",
+        );
+    if (!isCardToCard && onlineMethodId === null) {
+      throw new Error("این روش پرداخت الان در دسترس نیست.");
+    }
+
     const payload = {
       name: name.trim(),
       phone,
       address: deliveryAddress(address, province, city, postalCode),
       note: note.trim() || undefined,
       items,
+      ...(onlineMethodId === null ? {} : { payment_method_id: onlineMethodId }),
     };
 
     // --------------------------------------------
@@ -754,6 +778,10 @@ export default function CheckoutPageClient() {
       return;
     }
 
+    if (onlineMethodId === null) {
+      throw new Error("این روش پرداخت الان در دسترس نیست.");
+    }
+
     // --------------------------------------------
     // Create Online Order
     // --------------------------------------------
@@ -786,7 +814,7 @@ export default function CheckoutPageClient() {
         throw new Error(result.error || "ثبت اطلاعات سفارش انجام نشد.");
       }
 
-      const payment = await requestTorobPayPayment(torobOrderId);
+      const payment = await requestTorobPayPayment(torobOrderId, onlineMethodId);
 
       clearCart();
       window.location.href = payment.paymentUrl;
@@ -819,7 +847,7 @@ export default function CheckoutPageClient() {
         throw new Error(result.error || "ثبت اطلاعات سفارش انجام نشد.");
       }
 
-      const payment = await requestDigiPayPayment(digipayOrderId);
+      const payment = await requestDigiPayPayment(digipayOrderId, onlineMethodId);
 
       clearCart();
       window.location.href = payment.paymentUrl;
@@ -864,6 +892,7 @@ export default function CheckoutPageClient() {
       orderId: order.orderId,
       amount: order.amount || subtotal,
       callbackUrl,
+      payment_method_id: onlineMethodId,
     });
 
     if (!payment.paymentUrl) {

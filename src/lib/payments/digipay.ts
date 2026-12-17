@@ -2,10 +2,32 @@ import { getAuthToken } from "@/lib/auth-storage";
 import { ApiError, apiRequest } from "@/lib/api-client";
 
 export type ListedPaymentMethod = {
+  id: number;
   code: string;
   title?: string;
   description?: string;
 };
+
+const METHOD_CODES: Record<"zarinpal" | "torobpay" | "digipay", string[]> = {
+  zarinpal: ["zarinpal"],
+  torobpay: ["torobpay", "torob"],
+  digipay: ["digipay"],
+};
+
+function readMethodId(value: unknown): number | undefined {
+  const raw = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  if (!Number.isSafeInteger(raw) || raw <= 0) return undefined;
+  return raw;
+}
+
+export function listedPaymentMethodId(
+  methods: ListedPaymentMethod[],
+  method: "zarinpal" | "torobpay" | "digipay",
+): number | null {
+  const codes = new Set(METHOD_CODES[method]);
+  const match = methods.find((item) => codes.has(item.code.trim().toLowerCase()));
+  return match?.id ?? null;
+}
 
 export type DigiPayRequestResponse = {
   paymentUrl: string;
@@ -25,8 +47,10 @@ function asListedMethod(value: unknown): ListedPaymentMethod | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   const code = readText(record.code)?.trim();
-  if (!code) return null;
+  const id = readMethodId(record.id);
+  if (!code || id === undefined) return null;
   return {
+    id,
     code,
     title: readText(record.title) || readText(record.name),
     description: readText(record.description),
@@ -86,13 +110,14 @@ function readableGatewayError(error: unknown, fallback: string): Error {
 
 export async function requestDigiPayPayment(
   orderId: number,
+  paymentMethodId: number,
 ): Promise<DigiPayRequestResponse> {
   try {
     const result = await apiRequest<DigiPayRequestResponse>(
       "/order/payments/digipay/request",
       {
         method: "POST",
-        body: JSON.stringify({ orderId }),
+        body: JSON.stringify({ orderId, payment_method_id: paymentMethodId }),
         headers: { "Content-Type": "application/json" },
       },
     );
