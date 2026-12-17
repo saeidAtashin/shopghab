@@ -40,6 +40,12 @@ import LayersPanel from "@/app/components/case-editor/LayersPanel";
 import PreviewModal from "@/app/components/case-editor/PreviewModal";
 import SaveImageModal from "@/app/components/case-editor/SaveImageModal";
 import EditorGuideOverlay from "@/app/components/case-editor/EditorGuideOverlay";
+import {
+  buildEditorGuideSteps,
+  findGuideLockLayer,
+  hasBaseDesign,
+  type EditorGuideStep,
+} from "@/app/components/case-editor/editor-guide-steps";
 import CaseDesignerLoader from "@/app/components/case-loading/CaseDesignerLoader";
 import { useAuth } from "@/app/context/AuthContext";
 import { useShopCart } from "@/app/context/ShopCartContext";
@@ -224,6 +230,7 @@ export default function EditorPageClient({
   const [editorReady, setEditorReady] = useState(false);
   const [canvasReady, setCanvasReady] = useState(false);
   const [showEditorGuide, setShowEditorGuide] = useState(false);
+  const [guideSteps, setGuideSteps] = useState<EditorGuideStep[]>([]);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   useEffect(() => {
@@ -247,6 +254,9 @@ export default function EditorPageClient({
 
     const timer = window.setTimeout(() => {
       if (!hasSeenEditorGuide()) {
+        setGuideSteps(
+          buildEditorGuideSteps(hasBaseDesign(useEditorStore.getState().document.layers)),
+        );
         setShowEditorGuide(true);
       }
     }, 300);
@@ -261,14 +271,14 @@ export default function EditorPageClient({
 
   const requireAccount = useCallback(
     (action: () => void) => {
-      if (authLoading || !previewReady || showEditorGuide) return;
+      if (authLoading || !previewReady) return;
       if (!user) {
         setGuestNotice(GUEST_EDIT_MESSAGE);
         return;
       }
       action();
     },
-    [authLoading, previewReady, showEditorGuide, user],
+    [authLoading, previewReady, user],
   );
   requireAccountRef.current = requireAccount;
 
@@ -586,22 +596,39 @@ export default function EditorPageClient({
     [mobileDockCollapsed],
   );
 
-  const handleGuideTabChange = useCallback((tab: EditorTab) => {
-    setActiveTab(tab);
-  }, []);
-
-  const handleEnsureMobileDockOpen = useCallback(() => {
-    setMobileDockCollapsed(false);
-  }, []);
-
   const handleGuideComplete = useCallback(() => {
     markEditorGuideSeen();
   }, []);
 
   const handleOpenEditorGuide = useCallback(() => {
+    setGuideSteps(buildEditorGuideSteps(hasBaseDesign(useEditorStore.getState().document.layers)));
     setShowShortcuts(false);
     setShowEditorGuide(true);
   }, []);
+
+  const handlePrepareGuideStep = useCallback(
+    (step: EditorGuideStep) => {
+      if (step.kind !== "spotlight") {
+        setMobileDockCollapsed(true);
+        return;
+      }
+
+      if (step.prepare.action === "panel" || step.prepare.action === "tab") {
+        setActiveTab(step.prepare.tab);
+        setMobileDockCollapsed(false);
+        return;
+      }
+
+      setMobileDockCollapsed(true);
+      if (step.prepare.action === "lock") {
+        const layer = findGuideLockLayer(useEditorStore.getState().document.layers);
+        if (layer) selectLayer(layer.id);
+      }
+    },
+    [selectLayer],
+  );
+
+  const guideLockLayerId = findGuideLockLayer(document.layers)?.id ?? null;
 
   const sidePanelProps = {
     tabs,
@@ -683,11 +710,12 @@ export default function EditorPageClient({
         <EditorGuideOverlay
           key="editor-guide"
           open={showEditorGuide}
+          steps={guideSteps}
+          lockLayerId={guideLockLayerId}
           onClose={() => setShowEditorGuide(false)}
           onComplete={handleGuideComplete}
-          onTabChange={handleGuideTabChange}
-          onEnsureMobileDockOpen={handleEnsureMobileDockOpen}
-          isMobileViewport={isMobileViewport}
+          onPrepareStep={handlePrepareGuideStep}
+          suspended={Boolean(guestNotice) || loginOpen}
         />
       ) : null}
       {showExitConfirm ? (
@@ -731,7 +759,7 @@ export default function EditorPageClient({
   const accountPrompt = (
     <>
       <GuestEditNotice
-        message={previewReady && !showEditorGuide ? guestNotice : null}
+        message={previewReady ? guestNotice : null}
         onDismiss={() => setGuestNotice(null)}
         onLogin={() => {
           setGuestNotice(null);
@@ -864,6 +892,7 @@ export default function EditorPageClient({
         >
           {!mobileDockCollapsed ? (
             <div
+              data-editor-guide="editor-panel"
               className={`absolute inset-x-0 bottom-full z-20 flex flex-col overflow-hidden rounded-t-2xl border border-b-0 border-border bg-background shadow-[0_-12px_32px_rgba(0,0,0,0.4)] ${
                 activeTab === "stickers"
                   ? "h-[min(72dvh,560px)]"
@@ -1150,6 +1179,7 @@ function EditorSidePanel({
   const designTab = activeTab === "stickers";
   return (
     <div
+      data-editor-guide={compact ? undefined : "editor-panel"}
       className={
         compact
           ? designTab

@@ -867,6 +867,7 @@ function SelectionChrome({
             event.stopPropagation();
             action.onClick?.();
           }}
+          data-editor-guide={action.key === "lock" ? "layer-lock" : undefined}
           className={`absolute z-30 flex items-center justify-center rounded-full border shadow-lg ${
             locked && action.key === "lock"
               ? "border-amber-300 bg-amber-400 text-black"

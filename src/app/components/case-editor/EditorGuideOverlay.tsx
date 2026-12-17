@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
-import type { EditorTab } from "@/app/components/case-editor/EditorPageClient";
-import { EDITOR_GUIDE_STEPS, type EditorGuideStep } from "@/app/components/case-editor/editor-guide-steps";
+import type { EditorGuideStep } from "@/app/components/case-editor/editor-guide-steps";
 import { lockPageScroll } from "@/lib/scroll-lock";
 
 const SPOTLIGHT_PADDING = 8;
@@ -16,13 +16,21 @@ type SpotlightRect = {
   height: number;
 };
 
+type DimBar = {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+};
+
 type Props = {
   open: boolean;
+  steps: EditorGuideStep[];
+  lockLayerId: string | null;
   onClose: () => void;
   onComplete: () => void;
-  onTabChange: (tab: EditorTab) => void;
-  onEnsureMobileDockOpen: () => void;
-  isMobileViewport: boolean;
+  onPrepareStep: (step: EditorGuideStep) => void;
+  suspended?: boolean;
 };
 
 function findGuideTarget(selector: string): Element | null {
@@ -52,19 +60,63 @@ function measureTarget(selector: string): SpotlightRect | null {
   const rect = el.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return null;
 
+  const top = Math.max(0, rect.top - SPOTLIGHT_PADDING);
+  const left = Math.max(0, rect.left - SPOTLIGHT_PADDING);
+  const right = Math.min(window.innerWidth, rect.right + SPOTLIGHT_PADDING);
+  const bottom = Math.min(window.innerHeight, rect.bottom + SPOTLIGHT_PADDING);
+
   return {
-    top: rect.top - SPOTLIGHT_PADDING,
-    left: rect.left - SPOTLIGHT_PADDING,
-    width: rect.width + SPOTLIGHT_PADDING * 2,
-    height: rect.height + SPOTLIGHT_PADDING * 2,
+    top,
+    left,
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top),
   };
+}
+
+function getDimBars(rect: SpotlightRect, viewport: { width: number; height: number }): DimBar[] {
+  const right = rect.left + rect.width;
+  const bottom = rect.top + rect.height;
+
+  return [
+    { top: 0, left: 0, width: viewport.width, height: Math.max(0, rect.top) },
+    { top: rect.top, left: 0, width: Math.max(0, rect.left), height: rect.height },
+    {
+      top: rect.top,
+      left: right,
+      width: Math.max(0, viewport.width - right),
+      height: rect.height,
+    },
+    {
+      top: bottom,
+      left: 0,
+      width: viewport.width,
+      height: Math.max(0, viewport.height - bottom),
+    },
+  ];
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
+
+function cardOverlaps(top: number, left: number, width: number, height: number, rect: SpotlightRect) {
+  return (
+    left < rect.left + rect.width &&
+    left + width > rect.left &&
+    top < rect.top + rect.height &&
+    top + height > rect.top
+  );
 }
 
 function getTooltipStyle(
   rect: SpotlightRect | null,
   viewport: { width: number; height: number },
 ): React.CSSProperties {
-  if (!rect) {
+  const cardWidth = Math.min(352, Math.max(0, viewport.width - 32));
+  const cardHeight = 176;
+  const gap = 12;
+
+  if (!rect || viewport.width <= 0) {
     return {
       position: "fixed",
       top: "50%",
@@ -74,75 +126,62 @@ function getTooltipStyle(
     };
   }
 
-  const cardMaxWidth = Math.min(352, viewport.width - 32);
-  const cardEstimatedHeight = 180;
-  const gap = 12;
+  const centeredLeft = clamp(
+    rect.left + rect.width / 2 - cardWidth / 2,
+    16,
+    Math.max(16, viewport.width - cardWidth - 16),
+  );
+  const sideTop = clamp(rect.top, 16, Math.max(16, viewport.height - cardHeight - 16));
 
-  const spaceBelow = viewport.height - (rect.top + rect.height);
-  const spaceAbove = rect.top;
-  const placeBelow = spaceBelow >= cardEstimatedHeight || spaceBelow >= spaceAbove;
+  const candidates: Array<{ top: number; left: number; maxHeight?: number }> = [
+    { top: rect.top - cardHeight - gap, left: centeredLeft },
+    { top: rect.top + rect.height + gap, left: centeredLeft },
+    { top: sideTop, left: rect.left + rect.width + gap },
+    { top: sideTop, left: rect.left - cardWidth - gap },
+  ];
 
-  let top = placeBelow ? rect.top + rect.height + gap : rect.top - cardEstimatedHeight - gap;
-  top = Math.max(16, Math.min(top, viewport.height - cardEstimatedHeight - 16));
-
-  let left = rect.left + rect.width / 2 - cardMaxWidth / 2;
-  left = Math.max(16, Math.min(left, viewport.width - cardMaxWidth - 16));
+  const chosen = candidates.find((candidate) => {
+    const height = candidate.maxHeight ?? cardHeight;
+    if (candidate.top < 8 || candidate.left < 8) return false;
+    if (candidate.left + cardWidth > viewport.width - 8) return false;
+    if (candidate.top + height > viewport.height - 8) return false;
+    return !cardOverlaps(candidate.top, candidate.left, cardWidth, height, rect);
+  }) ?? {
+    top: Math.max(8, viewport.height - cardHeight - 8),
+    left: centeredLeft,
+  };
 
   return {
     position: "fixed",
-    top,
-    left,
-    width: cardMaxWidth,
+    top: Math.max(8, chosen.top),
+    left: chosen.left,
+    width: cardWidth,
+    maxHeight: chosen.maxHeight,
+    overflowY: chosen.maxHeight ? "auto" : undefined,
   };
-}
-
-function getSpotlightMaskPadding(
-  rect: SpotlightRect,
-  viewport: { width: number; height: number },
-) {
-  return {
-    top: rect.top,
-    right: Math.max(0, viewport.width - rect.left - rect.width),
-    bottom: Math.max(0, viewport.height - rect.top - rect.height),
-    left: rect.left,
-  };
-}
-
-const SPOTLIGHT_MASK_STYLE: React.CSSProperties = {
-  WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
-  WebkitMaskComposite: "xor",
-  maskComposite: "exclude",
-};
-
-function applyStepSideEffects(
-  step: EditorGuideStep,
-  onTabChange: (tab: EditorTab) => void,
-  onEnsureMobileDockOpen: () => void,
-  isMobileViewport: boolean,
-) {
-  if (step.kind === "spotlight" && step.tab) {
-    onTabChange(step.tab);
-    if (isMobileViewport) {
-      onEnsureMobileDockOpen();
-    }
-  }
 }
 
 export default function EditorGuideOverlay({
   open,
+  steps,
+  lockLayerId,
   onClose,
   onComplete,
-  onTabChange,
-  onEnsureMobileDockOpen,
-  isMobileViewport,
+  onPrepareStep,
+  suspended = false,
 }: Props) {
+  const [mounted, setMounted] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [spotlightRect, setSpotlightRect] = useState<SpotlightRect | null>(null);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
 
-  const step = EDITOR_GUIDE_STEPS[stepIndex];
-  const isLastStep = stepIndex >= EDITOR_GUIDE_STEPS.length - 1;
+  const step = steps[stepIndex];
+  const isLastStep = stepIndex >= steps.length - 1;
   const isModalStep = step?.kind === "modal";
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -150,15 +189,15 @@ export default function EditorGuideOverlay({
   }, [open]);
 
   const updateMeasurements = useCallback(() => {
-    setViewport({ width: window.innerWidth, height: window.innerHeight });
+    const nextViewport = { width: window.innerWidth, height: window.innerHeight };
+    setViewport(nextViewport);
 
     if (!step || step.kind === "modal") {
       setSpotlightRect(null);
       return;
     }
 
-    const rect = measureTarget(step.target);
-    setSpotlightRect(rect);
+    setSpotlightRect(measureTarget(step.target));
   }, [step]);
 
   useEffect(() => {
@@ -170,21 +209,22 @@ export default function EditorGuideOverlay({
 
   useLayoutEffect(() => {
     if (!open || !step) return;
+    onPrepareStep(step);
+  }, [open, step, onPrepareStep]);
 
-    applyStepSideEffects(step, onTabChange, onEnsureMobileDockOpen, isMobileViewport);
+  useEffect(() => {
+    if (!open || !step || step.kind === "modal") return;
 
-    const raf = requestAnimationFrame(() => {
+    updateMeasurements();
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
       updateMeasurements();
-    });
-    const retry150 = window.setTimeout(updateMeasurements, 150);
-    const retry350 = window.setTimeout(updateMeasurements, 350);
+      if (tries >= 12) window.clearInterval(timer);
+    }, 120);
 
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(retry150);
-      window.clearTimeout(retry350);
-    };
-  }, [open, step, stepIndex, onTabChange, onEnsureMobileDockOpen, isMobileViewport, updateMeasurements]);
+    return () => window.clearInterval(timer);
+  }, [open, step, updateMeasurements]);
 
   useEffect(() => {
     if (!open) return;
@@ -211,15 +251,17 @@ export default function EditorGuideOverlay({
   }, [onComplete, onClose]);
 
   const handleNext = useCallback(() => {
-    if (isLastStep) {
+    let next = stepIndex + 1;
+    while (steps[next]?.id === "lock" && !lockLayerId) next += 1;
+    if (next >= steps.length) {
       onComplete();
       onClose();
       return;
     }
-    setStepIndex((i) => i + 1);
-  }, [isLastStep, onComplete, onClose]);
+    setStepIndex(next);
+  }, [stepIndex, steps, lockLayerId, onComplete, onClose]);
 
-  if (!open || !step) return null;
+  if (!mounted || !open || !step || suspended) return null;
 
   const tooltipStyle = isModalStep
     ? {
@@ -231,72 +273,62 @@ export default function EditorGuideOverlay({
       }
     : getTooltipStyle(spotlightRect, viewport);
 
-  const spotlightMaskPadding =
-    spotlightRect && viewport.width > 0
-      ? getSpotlightMaskPadding(spotlightRect, viewport)
+  const dimBars =
+    !isModalStep && spotlightRect && viewport.width > 0
+      ? getDimBars(spotlightRect, viewport)
       : null;
 
-  return (
-    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="editor-guide-title">
-      {isModalStep ? (
+  return createPortal(
+    <div className="pointer-events-none fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="editor-guide-title">
+      {dimBars ? (
+        dimBars.map((bar, index) => (
+          <div
+            key={`${stepIndex}-dim-${index}`}
+            className="pointer-events-auto fixed bg-black/60"
+            style={{
+              top: bar.top,
+              left: bar.left,
+              width: bar.width,
+              height: bar.height,
+            }}
+            onClick={handleSkip}
+            aria-hidden
+          />
+        ))
+      ) : (
         <div
-          className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+          className="pointer-events-auto fixed inset-0 bg-black/60"
           onClick={handleSkip}
           aria-hidden
         />
-      ) : (
-        <div className="absolute inset-0" onClick={handleSkip} aria-hidden />
       )}
 
-      {!isModalStep && spotlightRect && spotlightMaskPadding ? (
-        <>
-          <motion.div
-            key={`spotlight-mask-${stepIndex}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="pointer-events-none fixed inset-0 bg-black/45 backdrop-blur-sm"
-            style={{
-              ...SPOTLIGHT_MASK_STYLE,
-              padding: `${spotlightMaskPadding.top}px ${spotlightMaskPadding.right}px ${spotlightMaskPadding.bottom}px ${spotlightMaskPadding.left}px`,
-            }}
-            aria-hidden
-          />
-          <motion.div
-            key={`spotlight-ring-${stepIndex}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="pointer-events-none fixed rounded-xl ring-2 ring-cyan-400/80 motion-safe:animate-pulse"
-            style={{
-              top: spotlightRect.top,
-              left: spotlightRect.left,
-              width: spotlightRect.width,
-              height: spotlightRect.height,
-            }}
-            aria-hidden
-          />
-        </>
-      ) : !isModalStep ? (
+      {!isModalStep && spotlightRect ? (
         <div
-          className="pointer-events-none absolute inset-0 bg-black/55 backdrop-blur-sm"
+          className="pointer-events-none fixed rounded-xl ring-2 ring-cyan-400/80 motion-safe:animate-pulse"
+          style={{
+            top: spotlightRect.top,
+            left: spotlightRect.left,
+            width: spotlightRect.width,
+            height: spotlightRect.height,
+          }}
           aria-hidden
         />
       ) : null}
 
       <AnimatePresence mode="wait">
         <motion.div
-          key={stepIndex}
+          key={step.id}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
           style={tooltipStyle}
-          className="z-[71] rounded-2xl border border-cyan-500/30 bg-card/95 p-4 shadow-xl backdrop-blur-sm sm:p-5"
-          onClick={(e) => e.stopPropagation()}
+          className="pointer-events-auto z-[71] rounded-2xl border border-cyan-500/30 bg-card/95 p-4 shadow-xl sm:p-5"
+          onClick={(event) => event.stopPropagation()}
         >
           <p className="text-[10px] font-medium text-cyan-400/90">
-            {stepIndex + 1} / {EDITOR_GUIDE_STEPS.length}
+            {stepIndex + 1} / {steps.length}
           </p>
           <h2 id="editor-guide-title" className="mt-1 text-sm font-bold text-foreground">
             {step.title}
@@ -323,6 +355,7 @@ export default function EditorGuideOverlay({
           </div>
         </motion.div>
       </AnimatePresence>
-    </div>
+    </div>,
+    document.body,
   );
 }
