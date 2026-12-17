@@ -214,7 +214,7 @@ function normalizePostalCode(value: string): string {
   return digits.slice(0, 10);
 }
 
-function torobOrderAddress(
+function deliveryAddress(
   street: string,
   province: string,
   city: string,
@@ -568,16 +568,14 @@ export default function CheckoutPageClient() {
       nextErrors.address = "آدرس کامل محل تحویل را وارد کنید.";
     }
 
-    if (isTorobPay) {
-      if (province.trim().length < 2) {
-        nextErrors.province = "استان را وارد کنید.";
-      }
-      if (city.trim().length < 2) {
-        nextErrors.city = "شهر را وارد کنید.";
-      }
-      if (!/^\d{10}$/.test(postalCode)) {
-        nextErrors.postalCode = "کد پستی باید ۱۰ رقم باشد.";
-      }
+    if (province.trim().length < 2) {
+      nextErrors.province = "استان را وارد کنید.";
+    }
+    if (city.trim().length < 2) {
+      nextErrors.city = "شهر را وارد کنید.";
+    }
+    if (!/^\d{10}$/.test(postalCode)) {
+      nextErrors.postalCode = "کد پستی باید ۱۰ رقم باشد.";
     }
 
     if (isCardToCard) {
@@ -701,9 +699,7 @@ export default function CheckoutPageClient() {
     const payload = {
       name: name.trim(),
       phone,
-      address: isTorobPay
-        ? torobOrderAddress(address, province, city, postalCode)
-        : address.trim(),
+      address: deliveryAddress(address, province, city, postalCode),
       note: note.trim() || undefined,
       items,
     };
@@ -1100,15 +1096,14 @@ export default function CheckoutPageClient() {
                     updateField("address", event.target.value)
                   }
                   rows={4}
-                  placeholder="استان، شهر، خیابان، کوچه، پلاک، واحد و کد پستی..."
+                  placeholder="خیابان، کوچه، پلاک و واحد"
                   autoComplete="street-address"
                   className={`${INPUT_CLASS} min-h-28 resize-y leading-7`}
                   aria-invalid={Boolean(errors.address)}
                 />
               </FormField>
 
-              {isTorobPay && (
-                <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+              <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
                   <FormField
                     label="استان"
                     htmlFor="checkout-province"
@@ -1170,7 +1165,6 @@ export default function CheckoutPageClient() {
                     />
                   </FormField>
                 </div>
-              )}
 
               <div className="mt-5">
                 <FormField label="توضیحات سفارش" htmlFor="checkout-note">
