@@ -28,16 +28,17 @@ export async function POST(request: Request) {
 
   const orderId = typeof record.orderId === "string" ? record.orderId.trim() : "";
   const orderCode = typeof record.orderCode === "string" ? record.orderCode.trim() : "";
+  const isTorobPay = record.paymentMethod === "torobpay";
 
   try {
     const recorded = await recordShopOrder({
       ...parsed,
       id: orderId || undefined,
       orderCode: orderCode || undefined,
-      paymentMethod: "zarinpal",
-      status: "paid",
+      paymentMethod: isTorobPay ? "torobpay" : "zarinpal",
+      status: isTorobPay ? "payment_pending" : "paid",
     });
-    if (recorded.created) {
+    if (recorded.created && !isTorobPay) {
       await notifyOrderPlaced({
         orderCode: recorded.order.orderCode,
         amount: recorded.order.amount,

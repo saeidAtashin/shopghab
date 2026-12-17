@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
+import { verifyTorobPayPayment } from "@/lib/payments/torobpay";
 import { verifyZarinPalPayment } from "@/lib/payments/zarinpal";
 
 type Props = {
@@ -21,11 +22,39 @@ export default function PaymentCallbackPage({ searchParams }: Props) {
     "loading",
   );
   const [refId, setRefId] = useState<string | null>(null);
+  const [failureMessage, setFailureMessage] = useState<string | null>(null);
 
   useEffect(() => {
     async function verify() {
       if (params.local === "1") {
         setStatus("success");
+        return;
+      }
+      if (params.method === "torob") {
+        if (!params.orderId) {
+          setStatus("failed");
+          return;
+        }
+        try {
+          const result = await verifyTorobPayPayment(params.orderId);
+          if (!result.success) {
+            setFailureMessage(result.message ?? null);
+            setStatus("failed");
+            return;
+          }
+          await fetch("/api/shop/orders/torob-paid", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orderId: params.orderId }),
+          }).catch(() => undefined);
+          setStatus("success");
+          setRefId(result.refId ?? null);
+        } catch (error) {
+          setFailureMessage(
+            error instanceof Error ? error.message : null,
+          );
+          setStatus("failed");
+        }
         return;
       }
       if (!params.orderId || !params.Authority) {
@@ -84,7 +113,9 @@ export default function PaymentCallbackPage({ searchParams }: Props) {
             ✕
           </div>
           <h1 className="text-2xl font-black text-foreground">پرداخت ناموفق</h1>
-          <p className="mt-3 text-muted">لطفاً دوباره تلاش کنید</p>
+          <p className="mt-3 text-muted">
+            {failureMessage || "لطفاً دوباره تلاش کنید"}
+          </p>
           <Link
             href="/checkout"
             className="mt-8 inline-block rounded-xl border border-border px-8 py-3 text-sm font-bold text-foreground"

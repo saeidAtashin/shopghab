@@ -12,12 +12,14 @@ import type { CartLineItem } from "@/lib/shop/types";
 const METHOD_LABEL: Record<PaymentMethod, string> = {
   zarinpal: "زرین‌پال",
   card_to_card: "کارت به کارت",
+  torobpay: "ترب‌پی",
 };
 
 const STATUS_LABEL: Record<ShopOrderStatus, string> = {
   paid: "پرداخت شده",
   receipt_uploaded: "در انتظار تایید رسید",
   confirmed: "تایید شده",
+  payment_pending: "در انتظار پرداخت",
 };
 
 type ShopOrderRow = PublicShopOrder & {

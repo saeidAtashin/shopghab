@@ -25,6 +25,7 @@ import {
   ShoppingBag,
   Smartphone,
   UserRound,
+  Wallet,
   X,
 } from "lucide-react";
 
@@ -47,6 +48,12 @@ import {
   sanitizeCanonicalMobileInput,
 } from "@/lib/phone";
 
+import {
+  checkTorobPayEligibility,
+  requestTorobPayPayment,
+  TOROBPAY_MIN_TOMAN,
+  type TorobPayCartItem,
+} from "@/lib/payments/torobpay";
 import { requestZarinPalPayment } from "@/lib/payments/zarinpal";
 
 import {
@@ -58,7 +65,7 @@ import {
 import { formatToman, submitShopOrder } from "@/lib/shop";
 import { linePreview } from "@/lib/shop/line-preview";
 import { getReadyCaseById } from "@/lib/cases/ready.static";
-import { getCartItemKey } from "@/lib/shop/types";
+import { getCartItemKey, type CartLineItem } from "@/lib/shop/types";
 
 // --------------------------------------------------
 // Types & Constants
@@ -79,13 +86,16 @@ type FieldErrors = {
   name?: string;
   phone?: string;
   address?: string;
+  province?: string;
+  city?: string;
+  postalCode?: string;
   receipt?: string;
 };
 
-type CheckoutField = "name" | "phone" | "address";
+type CheckoutField = "name" | "phone" | "address" | "province" | "city" | "postalCode";
 
 type FuturePaymentMethod = {
-  id: "digipay" | "torobpay" | "snappay";
+  id: "digipay" | "snappay";
   title: string;
   description: string;
   logo: string;
@@ -97,12 +107,6 @@ const FUTURE_PAYMENT_METHODS: FuturePaymentMethod[] = [
     title: "دیجی‌پی",
     description: "پرداخت اعتباری و اقساطی",
     logo: "D",
-  },
-  {
-    id: "torobpay",
-    title: "ترب‌پی",
-    description: "خرید اعتباری",
-    logo: "T",
   },
   {
     id: "snappay",
@@ -133,6 +137,13 @@ const PAYMENT_OPTIONS: PaymentOption[] = [
     icon: <Smartphone className="h-5 w-5" />,
   },
 ];
+
+const TOROB_PAYMENT_OPTION: PaymentOption = {
+  id: "torobpay",
+  title: "پرداخت از طریق ترب",
+  description: "خرید اعتباری ترب‌پی",
+  icon: <Wallet className="h-5 w-5" />,
+};
 
 // --------------------------------------------------
 // Helpers
@@ -205,6 +216,43 @@ function getReceiptError(file: File | null): string | undefined {
 
 function formatQuantity(quantity: number) {
   return new Intl.NumberFormat("fa-IR").format(quantity);
+}
+
+function normalizePostalCode(value: string): string {
+  const digits = value
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/\D/g, "");
+  return digits.slice(0, 10);
+}
+
+function toTorobCartItems(items: CartLineItem[]): TorobPayCartItem[] {
+  const result: TorobPayCartItem[] = [];
+
+  for (const item of items) {
+    if (item.kind === "ready") {
+      const product = getReadyCaseById(item.productId);
+      if (!product) continue;
+      result.push({
+        id: product.id,
+        name: product.title,
+        count: item.qty,
+        amount: product.price,
+        category: product.caseTypeSlug || "قاب",
+      });
+      continue;
+    }
+
+    result.push({
+      id: item.kind === "catalog" ? item.templateSlug : item.designId,
+      name: item.title.trim() || "قاب موبایل",
+      count: item.qty,
+      amount: item.unitPrice,
+      category: item.caseTypeSlug || "قاب",
+    });
+  }
+
+  return result;
 }
 
 // --------------------------------------------------
@@ -343,6 +391,11 @@ export default function CheckoutPageClient() {
   const address = addressOverride ?? profileDefaults.address;
 
   const [note, setNote] = useState("");
+  const [province, setProvince] = useState("");
+  const [city, setCity] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [torobEligible, setTorobEligible] = useState(false);
+  const [torobDescription, setTorobDescription] = useState("");
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("zarinpal");
 
@@ -363,6 +416,36 @@ export default function CheckoutPageClient() {
       receiptReaderRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (subtotal < TOROBPAY_MIN_TOMAN) {
+      setTorobEligible(false);
+      setTorobDescription("");
+      setPaymentMethod((current) => (current === "torobpay" ? "zarinpal" : current));
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    void checkTorobPayEligibility(subtotal, controller.signal)
+      .then((result) => {
+        if (!active) return;
+        setTorobEligible(result.eligible);
+        setTorobDescription(result.description?.trim() || "");
+        if (!result.eligible) {
+          setPaymentMethod((current) =>
+            current === "torobpay" ? "zarinpal" : current,
+          );
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [subtotal]);
 
   // ----------------------------------------------
   // Cart Items
@@ -414,6 +497,18 @@ export default function CheckoutPageClient() {
   // ----------------------------------------------
 
   const isCardToCard = paymentMethod === "card_to_card";
+  const isTorobPay = paymentMethod === "torobpay";
+  const [onlineOption, cardOption] = PAYMENT_OPTIONS;
+  const visiblePaymentOptions: PaymentOption[] = torobEligible
+    ? [
+        onlineOption,
+        {
+          ...TOROB_PAYMENT_OPTION,
+          description: torobDescription || TOROB_PAYMENT_OPTION.description,
+        },
+        cardOption,
+      ]
+    : PAYMENT_OPTIONS;
 
   const isProcessing = loading || verifying;
 
@@ -446,6 +541,18 @@ export default function CheckoutPageClient() {
       case "address":
         setAddressOverride(value);
         break;
+
+      case "province":
+        setProvince(value);
+        break;
+
+      case "city":
+        setCity(value);
+        break;
+
+      case "postalCode":
+        setPostalCode(normalizePostalCode(value));
+        break;
     }
   }
 
@@ -462,6 +569,18 @@ export default function CheckoutPageClient() {
 
     if (!address.trim()) {
       nextErrors.address = "آدرس کامل محل تحویل را وارد کنید.";
+    }
+
+    if (isTorobPay) {
+      if (province.trim().length < 2) {
+        nextErrors.province = "استان را وارد کنید.";
+      }
+      if (city.trim().length < 2) {
+        nextErrors.city = "شهر را وارد کنید.";
+      }
+      if (!/^\d{10}$/.test(postalCode)) {
+        nextErrors.postalCode = "کد پستی باید ۱۰ رقم باشد.";
+      }
     }
 
     if (isCardToCard) {
@@ -645,6 +764,49 @@ export default function CheckoutPageClient() {
     // --------------------------------------------
 
     const order = await submitShopOrder(payload);
+
+    if (isTorobPay) {
+      const recordResponse = await fetch("/api/shop/orders/record", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderId: order.orderId,
+          orderCode: order.orderCode,
+          paymentMethod: "torobpay",
+          ...payload,
+        }),
+      });
+
+      if (!recordResponse.ok) {
+        const result = (await recordResponse.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        throw new Error(result.error || "ثبت اطلاعات سفارش انجام نشد.");
+      }
+
+      const torobItems = toTorobCartItems(items);
+      if (torobItems.length === 0) {
+        throw new Error("سبد خرید شما خالی است.");
+      }
+
+      const payment = await requestTorobPayPayment({
+        orderId: order.orderId,
+        amount: order.amount || subtotal,
+        name: payload.name,
+        phone: payload.phone,
+        address: payload.address,
+        province: province.trim(),
+        city: city.trim(),
+        postalCode,
+        items: torobItems,
+      });
+
+      clearCart();
+      window.location.href = payment.paymentUrl;
+      return;
+    }
 
     // --------------------------------------------
     // Record Order Information
@@ -915,6 +1077,71 @@ export default function CheckoutPageClient() {
                 />
               </FormField>
 
+              {isTorobPay && (
+                <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+                  <FormField
+                    label="استان"
+                    htmlFor="checkout-province"
+                    required
+                    error={errors.province}
+                  >
+                    <input
+                      id="checkout-province"
+                      type="text"
+                      value={province}
+                      onChange={(event) =>
+                        updateField("province", event.target.value)
+                      }
+                      placeholder="مثلاً تهران"
+                      autoComplete="address-level1"
+                      className={INPUT_CLASS}
+                      aria-invalid={Boolean(errors.province)}
+                    />
+                  </FormField>
+
+                  <FormField
+                    label="شهر"
+                    htmlFor="checkout-city"
+                    required
+                    error={errors.city}
+                  >
+                    <input
+                      id="checkout-city"
+                      type="text"
+                      value={city}
+                      onChange={(event) => updateField("city", event.target.value)}
+                      placeholder="مثلاً تهران"
+                      autoComplete="address-level2"
+                      className={INPUT_CLASS}
+                      aria-invalid={Boolean(errors.city)}
+                    />
+                  </FormField>
+
+                  <FormField
+                    label="کد پستی"
+                    htmlFor="checkout-postalCode"
+                    required
+                    error={errors.postalCode}
+                  >
+                    <input
+                      id="checkout-postalCode"
+                      type="text"
+                      value={postalCode}
+                      onChange={(event) =>
+                        updateField("postalCode", event.target.value)
+                      }
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="1234567890"
+                      autoComplete="postal-code"
+                      dir="ltr"
+                      className={`${INPUT_CLASS} text-left`}
+                      aria-invalid={Boolean(errors.postalCode)}
+                    />
+                  </FormField>
+                </div>
+              )}
+
               <div className="mt-5">
                 <FormField label="توضیحات سفارش" htmlFor="checkout-note">
                   <textarea
@@ -939,7 +1166,7 @@ export default function CheckoutPageClient() {
               />
 
               <div className="space-y-3">
-                {PAYMENT_OPTIONS.map((option) => {
+                {visiblePaymentOptions.map((option) => {
                   const selected = paymentMethod === option.id;
 
                   return (
@@ -1010,7 +1237,7 @@ export default function CheckoutPageClient() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {FUTURE_PAYMENT_METHODS.map((method) => (
                     <FuturePaymentOption key={method.id} method={method} />
                   ))}

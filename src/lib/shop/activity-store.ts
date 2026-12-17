@@ -184,6 +184,23 @@ export function createCardOrder(
   });
 }
 
+export function markTorobOrderPaid(
+  id: string,
+): Promise<{ order: PublicShopOrder; updated: boolean } | null> {
+  return enqueue(() => {
+    const activity = readShopActivity();
+    const order = activity.orders.find((entry) => entry.id === id);
+    if (!order || order.paymentMethod !== "torobpay") return null;
+    if (order.status === "paid" || order.status === "confirmed") {
+      return { order: toPublicOrder(order), updated: false };
+    }
+    if (order.status !== "payment_pending") return null;
+    order.status = "paid";
+    writeShopActivity(activity);
+    return { order: toPublicOrder(order), updated: true };
+  });
+}
+
 export function confirmShopOrder(id: string): Promise<PublicShopOrder | null> {
   return enqueue(() => {
     const activity = readShopActivity();

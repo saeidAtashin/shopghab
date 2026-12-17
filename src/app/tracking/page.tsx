@@ -52,9 +52,15 @@ const STATUS_STEPS: {
 
 const STATUS_ORDER: ShopOrderStatus[] = ["receipt_uploaded", "paid", "confirmed"];
 
-function getStepState(step: ShopOrderStatus, current: ShopOrderStatus): "done" | "active" | "upcoming" {
+function statusIndex(status: string): number {
+  if (status === "paid") return 1;
+  if (status === "confirmed") return 2;
+  return 0;
+}
+
+function getStepState(step: ShopOrderStatus, current: string): "done" | "active" | "upcoming" {
   const stepIndex = STATUS_ORDER.indexOf(step);
-  const currentIndex = STATUS_ORDER.indexOf(current);
+  const currentIndex = statusIndex(current);
   if (stepIndex < currentIndex) return "done";
   if (stepIndex === currentIndex) return "active";
   return "upcoming";
