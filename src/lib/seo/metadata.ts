@@ -55,7 +55,7 @@ export function createPageMetadata(input: PageMetadataInput): Metadata {
       },
     },
     robots: input.noIndex
-      ? { index: false, follow: false, nocache: true }
+      ? { index: false, follow: true }
       : {
           index: true,
           follow: true,

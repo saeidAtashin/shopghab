@@ -55,6 +55,22 @@ export function resolveModelSeo(
   };
 }
 
+export const MODEL_HUB_FEATURED_LIMIT = 12;
+
+/** Stable window of designs so the ItemList matches the links on the page. */
+export function featuredModelDesigns<T extends { slug: string }>(
+  items: T[],
+  seed: string,
+  limit = MODEL_HUB_FEATURED_LIMIT,
+): T[] {
+  const sorted = [...items].sort((a, b) => a.slug.localeCompare(b.slug));
+  if (sorted.length <= limit) return sorted;
+  let hash = 0;
+  for (const char of seed) hash = (hash * 33 + char.charCodeAt(0)) >>> 0;
+  const start = sorted.length === 0 ? 0 : hash % sorted.length;
+  return Array.from({ length: limit }, (_, index) => sorted[(start + index) % sorted.length]!);
+}
+
 export type ModelFaqItem = { question: string; answer: string };
 
 export function modelPurchaseFaq(brandName: string, modelName: string): ModelFaqItem[] {
@@ -91,8 +107,7 @@ export function modelPageJsonLd(
     breadcrumbJsonLd(
       [
         { label: "خانه", href: "/" },
-        { label: "قاب موبایل", href: `/phones/${ctx.brand.slug}` },
-        { label: ctx.brand.name, href: `/phones/${ctx.brand.slug}` },
+        { label: `قاب ${ctx.brand.name}`, href: `/phones/${ctx.brand.slug}` },
         { label: ctx.model.name },
       ],
       ctx.canonicalPath,
@@ -105,7 +120,7 @@ export function modelPageJsonLd(
       itemListJsonLd({
         name: `طراحی‌های آماده ${ctx.model.name}`,
         path: ctx.canonicalPath,
-        items: templates.map((t) => ({
+        items: templates.slice(0, MODEL_HUB_FEATURED_LIMIT).map((t) => ({
           name: t.title,
           url: `/designs/${t.slug}`,
         })),

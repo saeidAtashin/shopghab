@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 
 import DesignArtworkStage from "@/app/components/designs/DesignArtworkStage";
 import { colorSwatch } from "@/app/components/designs/browse-visuals";
+import { useAuth } from "@/app/context/AuthContext";
+import { useSavedDesigns } from "@/app/hooks/useSavedDesigns";
 import { designedAssetUrl } from "@/lib/designed-assets";
 import { designImageAlt } from "@/lib/mockups/display";
 import type { PublicDesign } from "@/lib/catalog/schema";
@@ -61,14 +63,22 @@ function StorefrontColors({ colors }: { colors: string[] }) {
   );
 }
 
-function StorefrontHeart() {
-  const [saved, setSaved] = useState(false);
+function StorefrontHeart({ design, image }: { design: PublicDesign; image: string }) {
+  const { user } = useAuth();
+  const phone = user?.phone ?? user?.phone_number;
+  const { favorites, toggleFavorite } = useSavedDesigns(phone);
+  if (!user || !phone) return null;
+  const saved = favorites.some((item) => item.slug === design.slug);
   return (
     <button
       type="button"
       aria-pressed={saved}
-      aria-label={saved ? "حذف نشان" : "نشان کردن"}
-      onClick={() => setSaved((value) => !value)}
+      aria-label={saved ? "حذف از علاقه‌مندی" : "افزودن به علاقه‌مندی"}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleFavorite({ slug: design.slug, title: design.title, image });
+      }}
       className="absolute left-2.5 top-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white transition hover:bg-black/65"
     >
       <Heart className={cnHeart(saved)} aria-hidden />
@@ -99,7 +109,7 @@ export default function CatalogDesignCard({
   if (variant === "storefront") {
     return (
       <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition hover:border-[#5145FF]/45">
-        <StorefrontHeart />
+        <StorefrontHeart design={design} image={art} />
         <Link
           href={href}
           className="flex h-full flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5145FF]/70"

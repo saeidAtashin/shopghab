@@ -76,7 +76,7 @@ export default async function BrandPhonesPage({ params, searchParams }: Props) {
         <div className="mx-auto max-w-[90rem]">
           <WizardBreadcrumb
             crumbs={[
-              { label: "قاب موبایل", href: "/phones/apple" },
+              { label: "خانه", href: "/" },
               { label: brand.name },
             ]}
           />

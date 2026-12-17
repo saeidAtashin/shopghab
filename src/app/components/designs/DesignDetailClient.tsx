@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Heart } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
+import { useSavedDesigns } from "@/app/hooks/useSavedDesigns";
+import { rememberDesign } from "@/lib/shop/saved-designs";
 
 import ApplyTemplateWizard, {
   type TemplatePurchaseIntent,
@@ -30,12 +33,18 @@ type RelatedDesign = {
   alt: string;
 };
 type GalleryImage = { src: string; thumb: string; artwork: boolean };
+type FaqItem = { question: string; answer: string };
+type ExploreLink = { href: string; label: string };
 
 type Props = {
   template: CaseTemplate | null;
   previewId: string;
+  slug: string;
+  image: string;
   title: string;
   description: string;
+  faq?: FaqItem[];
+  exploreLinks?: ExploreLink[];
   gallery: GalleryImage[];
   imageAlt: string;
   categories: CategoryLink[];
@@ -49,8 +58,12 @@ type Props = {
 export default function DesignDetailClient({
   template,
   previewId,
+  slug,
+  image,
   title,
   description,
+  faq = [],
+  exploreLinks = [],
   gallery,
   imageAlt,
   categories,
@@ -60,6 +73,9 @@ export default function DesignDetailClient({
   linkedTemplate,
 }: Props) {
   const { user } = useAuth();
+  const phone = user?.phone ?? user?.phone_number;
+  const { favorites, toggleFavorite } = useSavedDesigns(phone);
+  const favorite = favorites.some((item) => item.slug === slug);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardIntent, setWizardIntent] =
     useState<TemplatePurchaseIntent>("premade");
@@ -72,6 +88,11 @@ export default function DesignDetailClient({
     CASE_TYPES.find((item) => item.slug === caseTypeSlug) ?? CASE_TYPES[0];
   const premadePrice = caseType ? getCaseTotalPrice(caseType, false) : null;
   const customPrice = caseType ? getCaseTotalPrice(caseType, true) : null;
+
+  useEffect(() => {
+    if (!phone || !slug) return;
+    rememberDesign(phone, { slug, title, image });
+  }, [phone, slug, title, image]);
 
   function openWizard(intent: TemplatePurchaseIntent) {
     setForkDesignId(
@@ -96,8 +117,6 @@ export default function DesignDetailClient({
       (current) => (current + direction + gallery.length) % gallery.length,
     );
   }
-
-  console.log("title", title);
 
   return (
     <>
@@ -211,6 +230,19 @@ export default function DesignDetailClient({
             {title}
           </h1>
           <p className="mt-4 text-sm leading-8 text-muted">{description}</p>
+          {exploreLinks.length > 0 ? (
+            <nav aria-label="صفحات مرتبط" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
+              {exploreLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="text-cyan-600 hover:underline dark:text-cyan-400"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
           {tags.length > 0 ? (
             <ul className="mt-4 flex flex-wrap gap-2" aria-label="برچسب‌ها">
               {tags.map((tag) => (
@@ -277,6 +309,21 @@ export default function DesignDetailClient({
             این طرح روی همه مدل‌های گوشی قابل چاپ است.
           </p>
 
+          {user && phone ? (
+            <button
+              type="button"
+              aria-pressed={favorite}
+              onClick={() => toggleFavorite({ slug, title, image })}
+              className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm font-bold text-foreground transition hover:border-rose-300/40 hover:text-rose-200"
+            >
+              <Heart
+                className={favorite ? "h-4 w-4 fill-rose-300 text-rose-300" : "h-4 w-4"}
+                aria-hidden
+              />
+              {favorite ? "حذف از علاقه‌مندی" : "افزودن به علاقه‌مندی"}
+            </button>
+          ) : null}
+
           {template ? (
             <DockableAction className="mt-8">
               <div className="flex flex-1 w-full gap-2 sm:w-auto sm:min-w-64">
@@ -312,6 +359,22 @@ export default function DesignDetailClient({
           )}
         </div>
       </div>
+
+      {faq.length > 0 ? (
+        <section className="mt-16" aria-labelledby="design-faq">
+          <h2 id="design-faq" className="text-xl font-black">
+            سوالات این طرح
+          </h2>
+          <div className="mt-4 space-y-4">
+            {faq.map((item) => (
+              <article key={item.question} className="rounded-2xl border border-border bg-card/60 p-4">
+                <h3 className="font-bold text-foreground">{item.question}</h3>
+                <p className="mt-2 text-sm leading-7 text-muted">{item.answer}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {related.length > 0 ? (
         <section className="mt-16" aria-labelledby="related-designs">

@@ -300,6 +300,16 @@ export function resizeFromHandle(input: {
   };
 }
 
+/** Pulls `angle` onto the nearest multiple of `step` when it is within `threshold` degrees. */
+export function snapRotation(angle: number, step = 45, threshold = 6): number {
+  if (!Number.isFinite(angle) || step <= 0 || threshold < 0) return angle;
+  const normalized = ((angle % 360) + 360) % 360;
+  const nearest = Math.round(normalized / step) * step;
+  const delta = normalized - nearest;
+  if (Math.abs(delta) > threshold) return angle;
+  return angle - delta;
+}
+
 export function rotationKeepingCenter(input: {
   rotation: number;
   centerX: number;

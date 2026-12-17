@@ -14,11 +14,14 @@ import type { CaseType, PhoneBrand, PhoneModel } from "@/lib/cases/types";
 
 type FaqItem = { question: string; answer: string };
 
+type FeaturedDesign = { title: string; slug: string };
+
 type Props = {
   brand: PhoneBrand;
   model: PhoneModel;
   caseTypes: CaseType[];
   faq: FaqItem[];
+  featuredDesigns: FeaturedDesign[];
 };
 
 export default function ModelCaseHubClient({
@@ -26,6 +29,7 @@ export default function ModelCaseHubClient({
   model,
   caseTypes,
   faq,
+  featuredDesigns,
 }: Props) {
   const [selectedCase, setSelectedCase] = useState(SELECTABLE_CASE_TYPE_SLUG);
 
@@ -34,8 +38,8 @@ export default function ModelCaseHubClient({
       <div className="mx-auto max-w-[90rem]">
         <WizardBreadcrumb
           crumbs={[
-            { label: "قاب موبایل", href: `/phones/${brand.slug}` },
-            { label: brand.name, href: `/phones/${brand.slug}` },
+            { label: "خانه", href: "/" },
+            { label: `قاب ${brand.name}`, href: `/phones/${brand.slug}` },
             { label: model.name },
           ]}
         />
@@ -102,6 +106,26 @@ export default function ModelCaseHubClient({
             </Link>
           </div>
         </section>
+
+        {featuredDesigns.length > 0 ? (
+          <section className="mt-12" aria-labelledby="ready-designs-heading">
+            <h2 id="ready-designs-heading" className="text-xl font-black text-foreground">
+              طرح‌های آماده برای {model.name}
+            </h2>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+              {featuredDesigns.map((design) => (
+                <li key={design.slug}>
+                  <Link
+                    href={`/designs/${design.slug}`}
+                    className="block rounded-xl border border-border px-4 py-3 text-sm font-semibold text-foreground hover:border-cyan-400"
+                  >
+                    {design.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="mt-12" aria-labelledby="model-faq-heading">
           <h2 id="model-faq-heading" className="text-xl font-black text-foreground">

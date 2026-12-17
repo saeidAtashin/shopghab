@@ -6,6 +6,7 @@ import JsonLd from "@/app/components/seo/JsonLd";
 import { getCaseTemplateBySlug } from "@/lib/cases/templates.static";
 import { DEFAULT_REFERENCE_CANVAS, type CaseTemplate } from "@/lib/design/types";
 import {
+  categoryChain,
   designHasImage,
   designOgImage,
   designSeoDescription,
@@ -17,10 +18,12 @@ import {
   primaryCategory,
   relatedDesigns,
 } from "@/lib/catalog/logic";
+import { DESIGN_EXPLORE_LINKS, designPageBody, designPageFaq } from "@/lib/catalog/seo-copy";
+import { CASE_TYPES, getCaseTotalPrice, SELECTABLE_CASE_TYPE_SLUG } from "@/lib/cases/brands.static";
 import { selectProductImages } from "@/lib/mockups/display";
 import { readCatalog } from "@/lib/catalog/store";
 import { breadcrumbJsonLd, breadcrumbTrail } from "@/lib/seo/breadcrumbs";
-import { designProductJsonLd, webPageJsonLd } from "@/lib/seo/jsonld";
+import { designProductJsonLd, faqPageJsonLd, webPageJsonLd } from "@/lib/seo/jsonld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
@@ -56,9 +59,27 @@ export default async function DesignDetailPage({ params }: Props) {
   }
 
   const category = primaryCategory(catalog, direct);
+  const chain = category
+    ? categoryChain(catalog, category).filter((item) => isCategoryIndexable(catalog, item))
+    : [];
   const title = designSeoTitle(direct);
   const description = designSeoDescription(direct, category?.name);
+  const body = designPageBody({
+    title: direct.title,
+    slug: direct.slug,
+    categoryName: category?.name,
+  });
+  const faq = designPageFaq({ title: direct.title, categoryName: category?.name });
+  const matte = CASE_TYPES.find((item) => item.slug === SELECTABLE_CASE_TYPE_SLUG);
+  const priceToman = matte ? getCaseTotalPrice(matte, false) : undefined;
   const path = `/designs/${direct.slug}`;
+  const exploreLinks = [
+    ...chain.map((item) => ({
+      href: `/designs/category/${item.slug}`,
+      label: item.name,
+    })),
+    ...DESIGN_EXPLORE_LINKS,
+  ];
   const categories = direct.categoryIds
     .map((id) => catalog.categories.find((item) => item.id === id))
     .filter((item): item is NonNullable<typeof item> => Boolean(item))
@@ -71,9 +92,10 @@ export default async function DesignDetailPage({ params }: Props) {
     .map((item) => ({ slug: item.slug, name: item.name }));
   const crumbs = breadcrumbTrail(
     { label: "طراحی‌های آماده", href: "/designs" },
-    ...(category
-      ? [{ label: category.name, href: `/designs/category/${category.slug}` }]
-      : []),
+    ...chain.map((item) => ({
+      label: item.name,
+      href: `/designs/category/${item.slug}`,
+    })),
     { label: direct.title },
   );
   const staticTemplate = getCaseTemplateBySlug(direct.templateSlug) ?? null;
@@ -119,7 +141,9 @@ export default async function DesignDetailPage({ params }: Props) {
             image: images.hero || undefined,
             sku: direct.id,
             category: category?.name,
+            priceToman,
           }),
+          faqPageJsonLd(faq),
           breadcrumbJsonLd(crumbs, path),
         ]}
       />
@@ -130,8 +154,12 @@ export default async function DesignDetailPage({ params }: Props) {
             <DesignDetailClient
               template={template}
               previewId={direct.id}
-              title={direct.title}
-              description={direct.description || direct.shortDescription || description}
+              slug={direct.slug}
+              image={images.hero || direct.imagePath || ""}
+              title={title}
+              description={body}
+              faq={faq}
+              exploreLinks={exploreLinks}
               gallery={gallery}
               imageAlt={images.alt}
               categories={categories}

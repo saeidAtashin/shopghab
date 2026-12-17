@@ -98,6 +98,67 @@ export function suggestedDesignSeoDescription(input: {
   return fitSeoDescription(leads[index] ?? leads[0], orderedExtras);
 }
 
+function designThemeLabel(title: string): string {
+  const raw = compactLabel(title.trim() || "طرح قاب", 42);
+  return raw.replace(/^طرح\s+قاب\s+/u, "").replace(/^طرح\s+/u, "").trim() || raw;
+}
+
+/** On-page copy: longer than the meta snippet, varied per slug. */
+export function designPageBody(input: {
+  title: string;
+  slug: string;
+  categoryName?: string;
+}): string {
+  const label = designThemeLabel(input.title);
+  const category = input.categoryName?.trim();
+  const leads = [
+    `طرح ${label} روی قاب مات چاپ می‌شود و برای استفاده روزمره یا هدیه مناسب است.`,
+    `قاب موبایل با طرح ${label} در ${SITE_BRAND} با پیش‌نمایش چاپ آماده سفارش است.`,
+    `اگر طرح ${label} را می‌خواهید، همین صفحه مدل گوشی را انتخاب می‌کند و قاب را برای چاپ می‌فرستد.`,
+  ];
+  const index = variantIndex(input.slug || label, leads.length);
+  const place = category
+    ? `این طرح در دسته ${category} است و روی قاب آیفون، سامسونگ، شیائومی و هواوی چاپ می‌شود.`
+    : "این طرح روی قاب آیفون، سامسونگ، شیائومی و هواوی چاپ می‌شود.";
+  const closing =
+    "ارسال به سراسر ایران انجام می‌شود. برای افزودن متن یا عکس خود، از طراحی اختصاصی استفاده کنید.";
+  return [leads[index] ?? leads[0], place, closing].join(" ");
+}
+
+export type DesignFaqItem = { question: string; answer: string };
+
+export function designPageFaq(input: {
+  title: string;
+  categoryName?: string;
+}): DesignFaqItem[] {
+  const label = designThemeLabel(input.title);
+  const category = input.categoryName?.trim();
+  return [
+    {
+      question: `چطور طرح ${label} روی قاب چاپ می‌شود؟`,
+      answer: `مدل گوشی را انتخاب کنید و خرید طرح پیش‌ساخته را بزنید. ${SITE_BRAND} طرح ${label} را روی قاب مات چاپ می‌کند و به سراسر ایران می‌فرستد.`,
+    },
+    {
+      question: "این طرح برای کدام گوشی‌ها مناسب است؟",
+      answer: category
+        ? `طرح ${label} از دسته ${category} روی قاب آیفون، سامسونگ، شیائومی و هواوی قابل چاپ است. مدل دقیق را در همین صفحه انتخاب کنید.`
+        : `طرح ${label} روی قاب آیفون، سامسونگ، شیائومی و هواوی قابل چاپ است. مدل دقیق را در همین صفحه انتخاب کنید.`,
+    },
+    {
+      question: "طرح آماده با طراحی اختصاصی چه فرقی دارد؟",
+      answer: `طرح آماده همین تصویر ${label} است. در طراحی اختصاصی می‌توانید متن، عکس یا رنگ را قبل از چاپ عوض کنید.`,
+    },
+  ];
+}
+
+export const DESIGN_EXPLORE_LINKS: { href: string; label: string }[] = [
+  { href: "/create", label: "طراحی اختصاصی" },
+  { href: "/phones/apple", label: "قاب آیفون" },
+  { href: "/phones/samsung", label: "قاب سامسونگ" },
+  { href: "/phones/xiaomi", label: "قاب شیائومی" },
+  { href: "/phones/huawei", label: "قاب هواوی" },
+];
+
 export function suggestedDesignAlt(title: string): string {
   const name = title.replace(/\s+/g, " ").trim() || "طرح قاب";
   const cleaned = name.replace(/^طرح\s+قاب\s+/i, "").replace(/^طرح\s+/i, "").trim() || name;

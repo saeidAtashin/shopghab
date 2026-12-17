@@ -15,9 +15,11 @@ import {
 } from "./seo-copy";
 import { curatedCategorySeo } from "./category-seo-content";
 import { categoryLabel, subcategoryLabel } from "@/lib/designed-categories";
+import { designSlugBase } from "./design-autofill";
 import {
   designPublicDescription,
   designPublicTitle,
+  isFilenameDesignTitle,
 } from "@/lib/seo/design-copy";
 
 import {
@@ -504,6 +506,81 @@ export function changeDesignSlug(
   }
 
   design.slug = nextSlug;
+}
+
+const MIGRATION_SLUG_MAX = 54;
+
+/** Stock filenames, import hashes, and overlong URLs that should not be indexed as-is. */
+export function isStockOrHashDesignSlug(slug: string): boolean {
+  const value = slug.trim();
+  if (value.length > 60) return true;
+  if (/^vecteezy[_-]/i.test(value)) return true;
+  if (/^design-[a-f0-9]{8,}$/i.test(value)) return true;
+  if (/^[a-f0-9]{32}$/i.test(value)) return true;
+  return false;
+}
+
+function capMigrationSlug(value: string): string {
+  const cleaned = value.replace(/^-+|-+$/g, "");
+  if (!cleaned) return "tarh-ghab";
+  if (cleaned.length <= MIGRATION_SLUG_MAX) return cleaned;
+  const sliced = cleaned.slice(0, MIGRATION_SLUG_MAX).replace(/-+$/, "");
+  const hyphen = sliced.lastIndexOf("-");
+  const candidate = (hyphen >= 12 ? sliced.slice(0, hyphen) : sliced).replace(/-+$/, "");
+  return candidate || "tarh-ghab";
+}
+
+function persianSlugBase(design: DesignRecord, categoryName: string): string {
+  const copy = {
+    title: design.title,
+    slug: design.slug,
+    category: categoryName,
+    tags: design.tags,
+    description: design.description,
+  };
+  const titleForSlug = isFilenameDesignTitle(design.title)
+    ? designPublicTitle(copy)
+    : design.title;
+  let base = capMigrationSlug(designSlugBase({ title: titleForSlug, titleEn: "" }));
+  if (base === "design" || isStockOrHashDesignSlug(base)) {
+    base = capMigrationSlug(designSlugBase({ title: designPublicTitle(copy), titleEn: "" }));
+  }
+  if (base === "design" || isStockOrHashDesignSlug(base)) {
+    const token = design.id.replace(/[^a-z0-9]/gi, "").slice(-8).toLowerCase() || "ghab";
+    base = capMigrationSlug(`tarh-ghab-${token}`);
+  }
+  return base;
+}
+
+/**
+ * Rewrites published stock/hash slugs to a Latin reading of the Persian title.
+ * Leaves templateSlug and legacySlug untouched. Safe to run more than once.
+ */
+export function migrateStockDesignSlugs(catalog: DesignCatalog, now = new Date().toISOString()): number {
+  const categoriesById = new Map(catalog.categories.map((category) => [category.id, category]));
+  let changed = 0;
+
+  for (const design of catalog.designs) {
+    if (design.status !== "published") continue;
+    if (!isStockOrHashDesignSlug(design.slug)) continue;
+
+    const categoryName =
+      design.categoryIds
+        .map((id) => categoriesById.get(id)?.name)
+        .find((name) => Boolean(name)) ?? "";
+    const templateSlug = design.templateSlug;
+    const legacySlug = design.legacySlug;
+    const next = availableSlug(catalog, persianSlugBase(design, categoryName), design.id);
+    if (next === design.slug || isStockOrHashDesignSlug(next)) continue;
+
+    changeDesignSlug(catalog, design, next);
+    design.templateSlug = templateSlug;
+    design.legacySlug = legacySlug;
+    design.updatedAt = now;
+    changed += 1;
+  }
+
+  return changed;
 }
 
 function applyStatus(design: DesignRecord, status: DesignRecord["status"], now: string): void {

@@ -18,6 +18,7 @@ import {
   resizeFromHandle,
   rotationKeepingCenter,
   selectionLocalFrame,
+  snapRotation,
   worldPoint,
   type ResizeHandle,
 } from "@/lib/design/selection-view";
@@ -42,13 +43,20 @@ type Props = {
   mobileTouchMode?: boolean;
 };
 
-type TouchGesture = {
+type PinchGesture = {
   layerId: string;
   startDistance: number;
   startAngle: number;
   startScaleX: number;
   startScaleY: number;
   startRotation: number;
+  centerX: number;
+  centerY: number;
+  /** Local center offset before scale. Multiplied by the live scale so the center stays put. */
+  halfX: number;
+  halfY: number;
+  minScaleX: number;
+  minScaleY: number;
 };
 
 type LayerHandlers = {
@@ -56,8 +64,6 @@ type LayerHandlers = {
   onTap: () => void;
   onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => void;
   onTransformEnd: (e: Konva.KonvaEventObject<Event>) => void;
-  onTouchStart: (e: Konva.KonvaEventObject<TouchEvent>) => void;
-  onTouchMove: (e: Konva.KonvaEventObject<TouchEvent>) => void;
   draggable: boolean;
 };
 
@@ -126,7 +132,9 @@ function CaseCanvas({
   const stageRef = useRef<Konva.Stage>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const readyNotifiedRef = useRef(false);
-  const touchGestureRef = useRef<TouchGesture | null>(null);
+  const pinchRef = useRef<PinchGesture | null>(null);
+  const pinchMovedRef = useRef(false);
+  const suppressDragRef = useRef(false);
   const chromeGestureRef = useRef<ChromeGesture | null>(null);
   const chromeMovedRef = useRef(false);
 
@@ -191,13 +199,21 @@ function CaseCanvas({
   }, [layoutWidth, layoutHeight, onReady]);
 
   const selectedLayerRef = useRef(selectedLayer);
+  const layersRef = useRef(layers);
   const canvasWidthRef = useRef(width);
   const viewRef = useRef(view);
   const stagePosRef = useRef({ left: stageLeft, top: stageTop });
+  const selectLayerRef = useRef(selectLayer);
+  const updateLayerRef = useRef(updateLayer);
+  const commitHistoryRef = useRef(commitHistory);
   selectedLayerRef.current = selectedLayer;
+  layersRef.current = layers;
   canvasWidthRef.current = width;
   viewRef.current = view;
   stagePosRef.current = { left: stageLeft, top: stageTop };
+  selectLayerRef.current = selectLayer;
+  updateLayerRef.current = updateLayer;
+  commitHistoryRef.current = commitHistory;
 
   useLayoutEffect(() => {
     stageRef.current?.setAttr(STAGE_EXPORT_CROP_ATTR, view.phoneCrop);
@@ -255,7 +271,7 @@ function CaseCanvas({
         updateLayer(
           layer.id,
           rotationKeepingCenter({
-            rotation: gesture.startRotation + (angle - gesture.startAngle),
+            rotation: snapRotation(gesture.startRotation + (angle - gesture.startAngle)),
             centerX: gesture.centerX,
             centerY: gesture.centerY,
             vx: gesture.vx,
@@ -281,7 +297,7 @@ function CaseCanvas({
           rotation: layer.rotation,
           scaleX: layer.scaleX,
           scaleY: layer.scaleY,
-          lockAspect: layer.type === "image",
+          lockAspect: true,
           ...frame,
         }),
         { recordHistory: false },
@@ -319,70 +335,164 @@ function CaseCanvas({
     selectLayer(null);
   };
 
-  const handleTouchStart = useCallback(
-    (layerId: string, e: Konva.KonvaEventObject<TouchEvent>) => {
-      if (readOnly || previewMode) return;
-      const touches = e.evt.touches;
-      if (touches.length !== 2) return;
+  const layerContainsPoint = useCallback((layer: DesignLayer, point: { x: number; y: number }) => {
+    const frame = selectionLocalFrame(
+      layer,
+      canvasWidthRef.current,
+      layer.type === "text" && selectedLayerRef.current?.id === layer.id
+        ? textLineWidthsRef.current
+        : null,
+    );
+    if (Math.abs(layer.scaleX) < 1e-6 || Math.abs(layer.scaleY) < 1e-6) return false;
+    const rad = (layer.rotation * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const dx = point.x - layer.x;
+    const dy = point.y - layer.y;
+    const localX = (dx * cos + dy * sin) / layer.scaleX + frame.offsetX;
+    const localY = (-dx * sin + dy * cos) / layer.scaleY + frame.offsetY;
+    return localX >= 0 && localX <= frame.width && localY >= 0 && localY <= frame.height;
+  }, []);
 
-      const layer = layers.find((l) => l.id === layerId);
-      if (!layer || isLayerLocked(layer)) return;
+  useEffect(() => {
+    const host = wrapperRef.current;
+    if (!host || readOnly || previewMode) return;
 
-      e.evt.preventDefault();
-      selectLayer(layerId);
-      touchGestureRef.current = {
-        layerId,
-        startDistance: touchDistance(touches[0], touches[1]),
-        startAngle: touchAngle(touches[0], touches[1]),
+    const topLayerAt = (point: { x: number; y: number }) => {
+      const list = layersRef.current.filter(isLayerVisible);
+      for (let index = list.length - 1; index >= 0; index -= 1) {
+        const layer = list[index];
+        if (!layer || isLayerLocked(layer)) continue;
+        if (layerContainsPoint(layer, point)) return layer;
+      }
+      return null;
+    };
+
+    const begin = (event: TouchEvent) => {
+      if (event.touches.length !== 2) return;
+      event.preventDefault();
+      if (chromeGestureRef.current || pinchRef.current) return;
+      const first = event.touches[0];
+      const second = event.touches[1];
+      if (!first || !second) return;
+      const selected = selectedLayerRef.current;
+      let layer: DesignLayer | null = null;
+      if (selected) {
+        if (isLayerLocked(selected) || !isLayerVisible(selected)) return;
+        layer = selected;
+      } else {
+        const mid = clientToCanvas(
+          (first.clientX + second.clientX) / 2,
+          (first.clientY + second.clientY) / 2,
+        );
+        layer = topLayerAt(mid);
+      }
+      if (!layer) return;
+      const distance = touchDistance(first, second);
+      if (distance < 1) return;
+      const frame = selectionLocalFrame(
+        layer,
+        canvasWidthRef.current,
+        layer.type === "text" && selectedLayerRef.current?.id === layer.id
+          ? textLineWidthsRef.current
+          : null,
+      );
+      const center = worldPoint({
+        x: layer.x,
+        y: layer.y,
+        rotation: layer.rotation,
+        scaleX: layer.scaleX,
+        scaleY: layer.scaleY,
+        offsetX: frame.offsetX,
+        offsetY: frame.offsetY,
+        localX: frame.width / 2,
+        localY: frame.height / 2,
+      });
+      stageRef.current?.findOne(`#${layer.id}`)?.stopDrag();
+      selectLayerRef.current(layer.id);
+      pinchMovedRef.current = false;
+      pinchRef.current = {
+        layerId: layer.id,
+        startDistance: distance,
+        startAngle: touchAngle(first, second),
         startScaleX: layer.scaleX,
         startScaleY: layer.scaleY,
         startRotation: layer.rotation,
+        centerX: center.x,
+        centerY: center.y,
+        halfX: frame.width / 2 - frame.offsetX,
+        halfY: frame.height / 2 - frame.offsetY,
+        minScaleX: 10 / Math.max(1, frame.width),
+        minScaleY: 10 / Math.max(1, frame.height),
       };
-    },
-    [layers, previewMode, readOnly, selectLayer],
-  );
+    };
 
-  const handleTouchMove = useCallback(
-    (layerId: string, e: Konva.KonvaEventObject<TouchEvent>) => {
-      const gesture = touchGestureRef.current;
-      if (!gesture || gesture.layerId !== layerId) return;
-
-      const touches = e.evt.touches;
-      if (touches.length !== 2) return;
-
-      e.evt.preventDefault();
-      const dist = touchDistance(touches[0], touches[1]);
-      const angle = touchAngle(touches[0], touches[1]);
-      const scaleFactor = dist / gesture.startDistance;
-      const rotationDelta = angle - gesture.startAngle;
-
-      const node = stageRef.current?.findOne(`#${layerId}`);
-      if (node) {
-        node.scaleX(gesture.startScaleX * scaleFactor);
-        node.scaleY(gesture.startScaleY * scaleFactor);
-        node.rotation(gesture.startRotation + rotationDelta);
-        node.getLayer()?.batchDraw();
+    const move = (event: TouchEvent) => {
+      if (event.touches.length === 2) event.preventDefault();
+      const gesture = pinchRef.current;
+      if (!gesture || event.touches.length !== 2) return;
+      const first = event.touches[0];
+      const second = event.touches[1];
+      if (!first || !second) return;
+      const layer = layersRef.current.find((item) => item.id === gesture.layerId);
+      if (!layer || isLayerLocked(layer)) return;
+      const distance = touchDistance(first, second);
+      const factor = distance / gesture.startDistance;
+      let scaleX = gesture.startScaleX * factor;
+      let scaleY = gesture.startScaleY * factor;
+      const bump = Math.max(
+        Math.abs(scaleX) < gesture.minScaleX ? gesture.minScaleX / Math.abs(scaleX || 1) : 1,
+        Math.abs(scaleY) < gesture.minScaleY ? gesture.minScaleY / Math.abs(scaleY || 1) : 1,
+      );
+      if (bump > 1) {
+        scaleX *= bump;
+        scaleY *= bump;
       }
-    },
-    [],
-  );
+      pinchMovedRef.current = true;
+      stageRef.current?.findOne(`#${gesture.layerId}`)?.stopDrag();
+      updateLayerRef.current(
+        gesture.layerId,
+        {
+          scaleX,
+          scaleY,
+          ...rotationKeepingCenter({
+            rotation: snapRotation(
+              gesture.startRotation + (touchAngle(first, second) - gesture.startAngle),
+            ),
+            centerX: gesture.centerX,
+            centerY: gesture.centerY,
+            vx: gesture.halfX * scaleX,
+            vy: gesture.halfY * scaleY,
+          }),
+        },
+        { recordHistory: false },
+      );
+    };
 
-  const handleTouchEnd = useCallback(() => {
-    const gesture = touchGestureRef.current;
-    if (gesture) {
-      const node = stageRef.current?.findOne(`#${gesture.layerId}`);
-      if (node) {
-        updateLayer(gesture.layerId, {
-          x: node.x(),
-          y: node.y(),
-          scaleX: node.scaleX(),
-          scaleY: node.scaleY(),
-          rotation: node.rotation(),
-        });
-      }
-    }
-    touchGestureRef.current = null;
-  }, [updateLayer]);
+    const end = () => {
+      const hadPinch = pinchRef.current != null;
+      if (hadPinch && pinchMovedRef.current) commitHistoryRef.current();
+      pinchRef.current = null;
+      pinchMovedRef.current = false;
+      if (!hadPinch) return;
+      // Konva may still emit dragend for the finger that started the pinch.
+      suppressDragRef.current = true;
+      setTimeout(() => {
+        suppressDragRef.current = false;
+      }, 0);
+    };
+
+    host.addEventListener("touchstart", begin, { passive: false });
+    host.addEventListener("touchmove", move, { passive: false });
+    host.addEventListener("touchend", end);
+    host.addEventListener("touchcancel", end);
+    return () => {
+      host.removeEventListener("touchstart", begin);
+      host.removeEventListener("touchmove", move);
+      host.removeEventListener("touchend", end);
+      host.removeEventListener("touchcancel", end);
+    };
+  }, [clientToCanvas, layerContainsPoint, previewMode, readOnly]);
 
   const layerHandlers = useMemo(() => {
     const handlers = new Map<string, LayerHandlers>();
@@ -394,7 +504,10 @@ function CaseCanvas({
         onClick: () => isInteractive && selectLayer(layer.id),
         onTap: () => isInteractive && selectLayer(layer.id),
         onDragEnd: (e) => {
-          if (locked) return;
+          if (locked || pinchRef.current || suppressDragRef.current) {
+            suppressDragRef.current = false;
+            return;
+          }
           updateLayer(layer.id, { x: e.target.x(), y: e.target.y() });
         },
         onTransformEnd: (e) => {
@@ -408,8 +521,6 @@ function CaseCanvas({
             scaleY: node.scaleY(),
           });
         },
-        onTouchStart: (e) => handleTouchStart(layer.id, e),
-        onTouchMove: (e) => handleTouchMove(layer.id, e),
         draggable: isInteractive && !locked,
       });
     }
@@ -421,8 +532,6 @@ function CaseCanvas({
     previewMode,
     selectLayer,
     updateLayer,
-    handleTouchStart,
-    handleTouchMove,
     layerIds,
   ]);
 
@@ -510,7 +619,6 @@ function CaseCanvas({
           scaleY={view.scale}
           onClick={handleStageClick}
           onTap={handleStageClick}
-          onTouchEnd={handleTouchEnd}
         >
           <Layer>
             <Group x={view.offsetX} y={view.offsetY}>

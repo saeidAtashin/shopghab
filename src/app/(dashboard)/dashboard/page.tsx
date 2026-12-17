@@ -25,9 +25,11 @@ import {
   X,
 } from "lucide-react";
 
+import SavedDesignCarousel from "@/app/components/dashboard/SavedDesignCarousel";
 import ZoomableImage from "@/app/components/ui/ZoomableImage";
 
 import { useAuth } from "@/app/context/AuthContext";
+import { useSavedDesigns } from "@/app/hooks/useSavedDesigns";
 
 import { apiRequest } from "@/lib/api-client";
 import { formatToman } from "@/lib/shop";
@@ -925,6 +927,15 @@ function ShieldCheckIcon() {
   return <CheckCircle2 className="h-4 w-4 text-emerald-400" />;
 }
 
+function AccountStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.035] px-3 py-3">
+      <dt className="text-[11px] text-[#929DB3]">{label}</dt>
+      <dd className="mt-1 text-lg font-black text-white">{value}</dd>
+    </div>
+  );
+}
+
 // --------------------------------------------------
 // Main Page
 // --------------------------------------------------
@@ -945,6 +956,8 @@ export default function DashboardPage() {
   const userRole = user?.role;
 
   const userPhone = user?.phone ?? user?.phone_number ?? "";
+
+  const { favorites, recent, removeFavorite, removeRecent } = useSavedDesigns(userPhone);
 
   const userKey = userPhone || user?.name || "account";
 
@@ -1119,8 +1132,41 @@ export default function DashboardPage() {
                 <ShoppingBag className="h-9 w-9" />
               </div>
             </div>
+
+            <dl className="relative mt-6 grid grid-cols-3 gap-3">
+              <AccountStat
+                label="سفارش‌ها"
+                value={ordersLoading ? "…" : orders.length.toLocaleString("fa-IR")}
+              />
+              <AccountStat
+                label="علاقه‌مندی"
+                value={favorites.length.toLocaleString("fa-IR")}
+              />
+              <AccountStat
+                label="بازدیدها"
+                value={recent.length.toLocaleString("fa-IR")}
+              />
+            </dl>
           </div>
         </header>
+
+        <SavedDesignCarousel
+          id="favorite-designs"
+          title="علاقه‌مندی‌ها"
+          description="طرح‌هایی که نشان کرده‌اید"
+          empty="هنوز طرحی را به علاقه‌مندی اضافه نکرده‌اید. از کارت طرح یا صفحه آن، قلب را بزنید."
+          items={favorites}
+          onRemove={removeFavorite}
+        />
+
+        <SavedDesignCarousel
+          id="recent-designs"
+          title="قبلاً مشاهده‌شده"
+          description="آخرین طرح‌هایی که باز کرده‌اید"
+          empty="هنوز طرحی را باز نکرده‌اید. با دیدن یک طرح، اینجا نمایش داده می‌شود."
+          items={recent}
+          onRemove={removeRecent}
+        />
 
         {/* Orders */}
 

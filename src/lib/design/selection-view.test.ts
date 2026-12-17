@@ -6,6 +6,7 @@ import {
   fitSelectionView,
   resizeFromHandle,
   rotationKeepingCenter,
+  snapRotation,
   textSelectionFrame,
   transformedAabb,
 } from "./selection-view";
@@ -155,6 +156,20 @@ test("rotation keeps the visual center in place", () => {
 
   assert.ok(Math.abs(centerX - 5) < 0.001);
   assert.ok(Math.abs(centerY - 5) < 0.001);
+});
+
+test("rotation snaps within 6 degrees of every 45 and stays free outside that", () => {
+  assert.equal(snapRotation(42), 45);
+  assert.equal(snapRotation(48), 45);
+  assert.equal(snapRotation(20), 20);
+  assert.equal(snapRotation(90), 90);
+});
+
+test("rotation snap wraps across 0 and 360", () => {
+  assert.equal(snapRotation(358), 360);
+  assert.equal(snapRotation(2), 0);
+  assert.equal(snapRotation(-4), 0);
+  assert.equal(snapRotation(364), 360);
 });
 
 test("centered text frame hugs the glyphs instead of the wrap box", () => {

@@ -8,6 +8,8 @@ import {
   categoryCreatesCycle,
   cleanAttributeRedirect,
   changeDesignSlug,
+  isStockOrHashDesignSlug,
+  migrateStockDesignSlugs,
   createAttribute,
   createCategory,
   createCollection,
@@ -231,6 +233,49 @@ test("slug changes keep a permanent redirect and reject duplicates", () => {
     () => changeDesignSlug(other.catalog, other.design, "space-cat-new"),
     (error: unknown) => error instanceof CatalogError && error.status === 409,
   );
+});
+
+test("published stock slugs redirect to a persian latin slug", () => {
+  const created = createDesign(
+    emptyCatalog(),
+    writeInput({
+      title: "طرح قاب گربه",
+      slug: "vecteezy_cat_pattern_repeat",
+      templateSlug: "vecteezy_cat_pattern_repeat",
+    }),
+    NOW,
+  );
+  const design = created.design;
+  const oldSlug = design.slug;
+  const templateSlug = design.templateSlug;
+  const legacySlug = design.legacySlug;
+  assert.equal(migrateStockDesignSlugs(created.catalog, NOW), 1);
+  assert.equal(isStockOrHashDesignSlug(design.slug), false);
+  assert.match(design.slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.notEqual(design.slug, oldSlug);
+  assert.equal(design.templateSlug, templateSlug);
+  assert.equal(design.legacySlug, legacySlug);
+  assert.equal(created.catalog.redirects[0]?.fromSlug, oldSlug);
+  assert.equal(created.catalog.redirects[0]?.toSlug, design.slug);
+  assert.equal(migrateStockDesignSlugs(created.catalog, NOW), 0);
+});
+
+test("draft hash slugs and short human slugs stay in place", () => {
+  const draft = createDesign(
+    emptyCatalog(),
+    writeInput({ slug: "design-027ca2c59a", status: "draft", title: "طرح قاب ماه" }),
+    NOW,
+  );
+  assert.equal(migrateStockDesignSlugs(draft.catalog, NOW), 0);
+  assert.equal(draft.design.slug, "design-027ca2c59a");
+
+  const human = createDesign(
+    emptyCatalog(),
+    writeInput({ slug: "palm-tree-leaves", title: "برگ نخل" }),
+    NOW,
+  );
+  assert.equal(migrateStockDesignSlugs(human.catalog, NOW), 0);
+  assert.equal(human.design.slug, "palm-tree-leaves");
 });
 
 test("category parent cycles are rejected", () => {

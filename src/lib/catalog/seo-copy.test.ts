@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { designProductJsonLd } from "../seo/jsonld";
+import { createPageMetadata } from "../seo/metadata";
+import { featuredModelDesigns, modelPageJsonLd, resolveModelSeo } from "../seo/case-model-seo";
 import {
   categoryPageHeading,
+  designPageBody,
+  designPageFaq,
   suggestedCategoryIntro,
   suggestedCategorySeoDescription,
   suggestedCategorySeoTitle,
@@ -73,6 +78,56 @@ test("category and filter copy targets خرید قاب searches", () => {
     assert.equal(description.split("شاپ قاب").length - 1, 1, description);
     assert.equal(description.includes("طرح طرح"), false, description);
   }
+});
+
+test("design pages get a short body and three faqs without ratings", () => {
+  const body = designPageBody({
+    title: "طرح قاب گربه",
+    slug: "gorb-e",
+    categoryName: "حیوانات",
+  });
+  assert.ok(body.includes("حیوانات"));
+  assert.ok(body.includes("طراحی اختصاصی"));
+  assert.ok(body.split(". ").length >= 3, body);
+  assert.equal(designPageFaq({ title: "طرح قاب گربه", categoryName: "حیوانات" }).length, 3);
+
+  const product = designProductJsonLd({
+    name: "طرح قاب گربه برای قاب موبایل",
+    description: "توضیح",
+    path: "/designs/gorb-e",
+    sku: "dsn_test",
+    priceToman: 950_000,
+  });
+  const offers = product.offers as { price: number; priceCurrency: string };
+  assert.equal(offers.price, 9_500_000);
+  assert.equal(offers.priceCurrency, "IRR");
+  assert.equal("aggregateRating" in product, false);
+
+  const robots = createPageMetadata({ title: "مخفی", noIndex: true }).robots as {
+    index: boolean;
+    follow: boolean;
+  };
+  assert.equal(robots.index, false);
+  assert.equal(robots.follow, true);
+});
+
+test("model hubs list at most twelve designs and do not repeat the brand crumb", () => {
+  const many = Array.from({ length: 40 }, (_, index) => ({
+    title: `طرح ${index}`,
+    slug: `tarh-${index}`,
+  }));
+  const featured = featuredModelDesigns(many, "iphone-15");
+  assert.equal(featured.length, 12);
+
+  const ctx = resolveModelSeo("apple", "iphone-15");
+  assert.ok(ctx);
+  const schemas = modelPageJsonLd(ctx, many);
+  const list = schemas.find((schema) => schema["@type"] === "ItemList");
+  assert.equal(list?.numberOfItems, 12);
+  const crumbs = schemas.find((schema) => schema["@type"] === "BreadcrumbList");
+  const items = crumbs?.itemListElement as { item?: string }[];
+  const urls = items.map((item) => item.item).filter(Boolean);
+  assert.equal(new Set(urls).size, urls.length);
 });
 
 test("alt text names the design and the shop without طرح قاب duplication", () => {

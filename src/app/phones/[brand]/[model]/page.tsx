@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import JsonLd from "@/app/components/seo/JsonLd";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import {
+  featuredModelDesigns,
   modelPageJsonLd,
   modelPurchaseFaq,
   resolveModelSeo,
@@ -48,9 +49,12 @@ export default async function ModelCaseHubPage({ params }: Props) {
 
   const seo = resolveModelSeo(brandSlug, modelSlug)!;
   const faq = modelPurchaseFaq(brand.name, model.name);
-  const templates = readCatalog()
-    .designs.filter((design) => isPublicCatalogDesign(design))
-    .map((design) => ({ title: design.title, slug: design.slug }));
+  const templates = featuredModelDesigns(
+    readCatalog()
+      .designs.filter((design) => isPublicCatalogDesign(design))
+      .map((design) => ({ title: design.title, slug: design.slug })),
+    model.slug,
+  );
 
   return (
     <>
@@ -61,6 +65,7 @@ export default async function ModelCaseHubPage({ params }: Props) {
           model={model}
           caseTypes={CASE_TYPES}
           faq={faq}
+          featuredDesigns={templates}
         />
       </Suspense>
     </>
