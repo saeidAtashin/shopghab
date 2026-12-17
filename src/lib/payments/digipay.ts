@@ -7,8 +7,6 @@ export type ListedPaymentMethod = {
   description?: string;
 };
 
-const METHOD_LIST_KEYS = ["results", "methods", "payment_methods", "data"] as const;
-
 export type DigiPayRequestResponse = {
   paymentUrl: string;
 };
@@ -30,24 +28,33 @@ function asListedMethod(value: unknown): ListedPaymentMethod | null {
   if (!code) return null;
   return {
     code,
-    title: readText(record.title),
+    title: readText(record.title) || readText(record.name),
     description: readText(record.description),
   };
 }
 
-function readPaymentMethods(payload: unknown): ListedPaymentMethod[] {
-  const wrapped =
-    payload && typeof payload === "object" && !Array.isArray(payload)
-      ? METHOD_LIST_KEYS.map((key) => (payload as Record<string, unknown>)[key]).find(
-          Array.isArray,
-        )
-      : undefined;
-  const list = Array.isArray(payload) ? payload : wrapped;
-  if (!Array.isArray(list)) return [];
-  return list.flatMap((item) => {
+function listedMethods(value: unknown): ListedPaymentMethod[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
     const method = asListedMethod(item);
     return method ? [method] : [];
   });
+}
+
+function readPaymentMethods(payload: unknown): ListedPaymentMethod[] {
+  if (Array.isArray(payload)) return listedMethods(payload);
+  if (!payload || typeof payload !== "object") return [];
+  const record = payload as Record<string, unknown>;
+  const data = record.data;
+  const nestedResults =
+    data && typeof data === "object" && !Array.isArray(data)
+      ? (data as Record<string, unknown>).results
+      : undefined;
+  for (const candidate of [record.results, record.methods, record.payment_methods, data, nestedResults]) {
+    const methods = listedMethods(candidate);
+    if (methods.length > 0 || Array.isArray(candidate)) return methods;
+  }
+  return [];
 }
 
 export async function listPaymentMethods(

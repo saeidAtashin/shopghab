@@ -61,6 +61,7 @@ function errorReasons(payload: unknown): string[] {
 type ApiRequestOptions = Omit<RequestInit, "headers"> & {
   headers?: HeadersInit;
   auth?: boolean;
+  timeoutMs?: number;
   next?: { revalidate?: number | false; tags?: string[] };
 };
 
@@ -68,7 +69,7 @@ export async function apiRequest<T = unknown>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { auth = true, signal: userSignal, ...requestOptions } = options;
+  const { auth = true, signal: userSignal, timeoutMs = 10_000, ...requestOptions } = options;
   const headers = new Headers(requestOptions.headers ?? {});
   headers.set("X-Tenant-ID", getTenantId());
   const token = auth ? getAuthToken() : null;
@@ -77,7 +78,7 @@ export async function apiRequest<T = unknown>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const timeoutSignal = AbortSignal.timeout(10_000);
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
   const signal =
     userSignal && typeof AbortSignal.any === "function"
       ? AbortSignal.any([userSignal, timeoutSignal])

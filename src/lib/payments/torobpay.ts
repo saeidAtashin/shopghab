@@ -74,7 +74,7 @@ export async function checkTorobPayEligibility(
   try {
     const result = await apiRequest<TorobPayEligibility>(
       `/order/payments/torobpay/eligible?amount=${encodeURIComponent(String(Math.round(amountToman)))}`,
-      { auth: false, signal },
+      { auth: false, signal, timeoutMs: 25_000 },
     );
     return {
       eligible: result?.eligible === true,
