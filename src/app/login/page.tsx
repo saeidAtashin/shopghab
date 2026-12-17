@@ -10,6 +10,7 @@ import {
   sanitizePhoneInput,
 } from "@/lib/phone";
 import { applyOtpInput, emptyOtpDigits, OTP_LENGTH } from "@/lib/otp-digits";
+import { useSmsOtpAutofill } from "@/lib/use-sms-otp-autofill";
 import { getPostLoginPath } from "@/lib/auth-shared";
 import { useRouter } from "next/navigation";
 
@@ -186,6 +187,16 @@ export default function LoginPage() {
       setVerifyingOtp(false);
     }
   }, [loginWithOtp]);
+
+  const handleSmsOtp = useCallback((code: string) => {
+    setOtpDigits(code.split(""));
+    void handleOtpLogin(code, "auto");
+  }, [handleOtpLogin]);
+
+  useSmsOtpAutofill(
+    mode === "otp" && codeSent && !verifyingOtp && counter > 0,
+    handleSmsOtp,
+  );
 
   useEffect(() => {
     if (mode !== "otp" || codeSent) return;

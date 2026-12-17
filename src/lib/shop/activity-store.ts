@@ -138,17 +138,19 @@ export function touchPresence(phone: string, name: string, now = new Date()): Pr
   });
 }
 
-export function recordShopOrder(draft: OrderDraft): Promise<PublicShopOrder> {
+export function recordShopOrder(
+  draft: OrderDraft,
+): Promise<{ order: PublicShopOrder; created: boolean }> {
   return enqueue(() => {
     const activity = readShopActivity();
     if (draft.id) {
       const existing = activity.orders.find((order) => order.id === draft.id);
-      if (existing) return toPublicOrder(existing);
+      if (existing) return { order: toPublicOrder(existing), created: false };
     }
     const order = buildOrder(draft);
     activity.orders.unshift(order);
     writeShopActivity(activity);
-    return toPublicOrder(order);
+    return { order: toPublicOrder(order), created: true };
   });
 }
 

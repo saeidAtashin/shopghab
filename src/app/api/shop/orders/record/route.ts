@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { orderFieldsError, parseOrderFields } from "@/lib/shop/activity";
 import { recordShopOrder } from "@/lib/shop/activity-store";
+import { notifyOrderPlaced } from "@/lib/sms/order-sms";
 
 export const dynamic = "force-dynamic";
 
@@ -29,17 +30,25 @@ export async function POST(request: Request) {
   const orderCode = typeof record.orderCode === "string" ? record.orderCode.trim() : "";
 
   try {
-    const order = await recordShopOrder({
+    const recorded = await recordShopOrder({
       ...parsed,
       id: orderId || undefined,
       orderCode: orderCode || undefined,
       paymentMethod: "zarinpal",
       status: "paid",
     });
+    if (recorded.created) {
+      await notifyOrderPlaced({
+        orderCode: recorded.order.orderCode,
+        amount: recorded.order.amount,
+        name: recorded.order.name,
+        phone: recorded.order.phone,
+      });
+    }
     return NextResponse.json({
-      orderId: order.id,
-      orderCode: order.orderCode,
-      amount: order.amount,
+      orderId: recorded.order.id,
+      orderCode: recorded.order.orderCode,
+      amount: recorded.order.amount,
     });
   } catch (error) {
     console.error(error);

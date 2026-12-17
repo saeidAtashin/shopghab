@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { orderFieldsError, parseOrderFields, receiptExtension } from "@/lib/shop/activity";
 import { createCardOrder } from "@/lib/shop/activity-store";
+import { notifyOrderPlaced } from "@/lib/sms/order-sms";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,12 @@ export async function POST(request: Request) {
 
   try {
     const order = await createCardOrder(parsed, bytes, ext);
+    await notifyOrderPlaced({
+      orderCode: order.orderCode,
+      amount: order.amount,
+      name: order.name,
+      phone: order.phone,
+    });
     return NextResponse.json({
       orderId: order.id,
       orderCode: order.orderCode,

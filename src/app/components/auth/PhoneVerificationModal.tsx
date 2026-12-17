@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import PendingButtonLabel from "@/app/components/auth/PendingButtonLabel";
 import { useAuth } from "@/app/context/AuthContext";
 import { applyOtpInput, emptyOtpDigits, OTP_LENGTH } from "@/lib/otp-digits";
+import { useSmsOtpAutofill } from "@/lib/use-sms-otp-autofill";
 import {
   IRAN_PHONE_INVALID_MESSAGE,
   isValidIranPhone,
@@ -209,6 +210,16 @@ export default function PhoneVerificationModal({
       }
     },
     [loginWithOtp, onVerified],
+  );
+
+  const handleSmsOtp = useCallback((code: string) => {
+    setOtpDigits(code.split(""));
+    void handleVerify(code, "auto");
+  }, [handleVerify]);
+
+  useSmsOtpAutofill(
+    open && codeSent && !verifying && counter > 0,
+    handleSmsOtp,
   );
 
   useEffect(() => {
