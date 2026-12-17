@@ -1,4 +1,14 @@
+import { caseQuote, SELECTABLE_CASE_TYPE_SLUG } from "./brands.static";
 import type { ReadyCase } from "./types";
+
+function readyCasePrice(brandSlug: string): Pick<ReadyCase, "price" | "compareAtPrice" | "caseTypeSlug"> {
+  const quote = caseQuote(brandSlug);
+  return {
+    price: quote.salePrice,
+    compareAtPrice: quote.listPrice,
+    caseTypeSlug: SELECTABLE_CASE_TYPE_SLUG,
+  };
+}
 
 export const READY_CASES: ReadyCase[] = [
   {
@@ -8,9 +18,7 @@ export const READY_CASES: ReadyCase[] = [
     description: "طراحی کهکشانی با رنگ‌های بنفش و آبی روی قاب مات",
     brandSlug: "samsung",
     modelSlug: "galaxy-s24-ultra",
-    caseTypeSlug: "matte",
-    price: 1_150_000,
-    compareAtPrice: 1_350_000,
+    ...readyCasePrice("samsung"),
     image: "/cases/ready/nebula.jpg",
     tags: ["محبوب", "فضایی"],
     inStock: true,
@@ -22,8 +30,7 @@ export const READY_CASES: ReadyCase[] = [
     description: "طراحی مینیمال با خطوط هندسی سفید روی قاب شفاف",
     brandSlug: "apple",
     modelSlug: "iphone-15-pro",
-    caseTypeSlug: "clear",
-    price: 990_000,
+    ...readyCasePrice("apple"),
     image: "/cases/ready/minimal-lines.jpg",
     tags: ["مینیمال"],
     inStock: true,
@@ -35,8 +42,7 @@ export const READY_CASES: ReadyCase[] = [
     description: "طراحی گل‌دار رنگارنگ با پس‌زمینه صورتی ملایم",
     brandSlug: "apple",
     modelSlug: "iphone-15",
-    caseTypeSlug: "silicone",
-    price: 870_000,
+    ...readyCasePrice("apple"),
     image: "/cases/ready/floral.jpg",
     tags: ["گل", "زنانه"],
     inStock: true,
@@ -84,8 +90,7 @@ export const READY_CASES: ReadyCase[] = [
     description: "طراحی سایبرپانک با شبکه نئونی سبز",
     brandSlug: "samsung",
     modelSlug: "galaxy-s24",
-    caseTypeSlug: "glass",
-    price: 1_180_000,
+    ...readyCasePrice("samsung"),
     image: "/cases/ready/cyber-grid.jpg",
     tags: ["گیمینگ", "نئون"],
     inStock: true,
@@ -133,8 +138,7 @@ export const READY_CASES: ReadyCase[] = [
     description: "بافت مرمر سفید با خطوط طلایی",
     brandSlug: "xiaomi",
     modelSlug: "redmi-note-13-pro",
-    caseTypeSlug: "matte",
-    price: 920_000,
+    ...readyCasePrice("xiaomi"),
     image: "/cases/ready/marble-gold.jpg",
     tags: ["لوکس"],
     inStock: true,
@@ -146,8 +150,7 @@ export const READY_CASES: ReadyCase[] = [
     description: "طراحی اسپرت با خطوط قرمز و مشکی",
     brandSlug: "xiaomi",
     modelSlug: "poco-x6-pro",
-    caseTypeSlug: "matte",
-    price: 880_000,
+    ...readyCasePrice("xiaomi"),
     image: "/cases/ready/racing.jpg",
     tags: ["اسپرت"],
     inStock: true,

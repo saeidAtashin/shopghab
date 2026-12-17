@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import EditorPageClient, {
   type EditorTab,
@@ -9,6 +9,7 @@ import {
   getBrandBySlug,
   getCaseTypeBySlug,
   getModelBySlug,
+  SELECTABLE_CASE_TYPE_SLUG,
 } from "@/lib/cases/brands.static";
 
 type Props = {
@@ -49,12 +50,17 @@ export default async function DesignEditorPage({ params, searchParams }: Props) 
   const { brand, model, caseType } = await params;
   const query = await searchParams;
 
-  if (
-    !getBrandBySlug(brand) ||
-    !getModelBySlug(brand, model) ||
-    !getCaseTypeBySlug(caseType)
-  ) {
+  if (!getBrandBySlug(brand) || !getModelBySlug(brand, model)) {
     notFound();
+  }
+
+  if (caseType !== SELECTABLE_CASE_TYPE_SLUG) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (typeof value === "string" && value) params.set(key, value);
+    }
+    const suffix = params.size ? `?${params.toString()}` : "";
+    permanentRedirect(`/design/${brand}/${model}/${SELECTABLE_CASE_TYPE_SLUG}${suffix}`);
   }
 
   const requestedTab = query.tab === "templates" ? "stickers" : query.tab;

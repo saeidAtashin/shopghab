@@ -17,7 +17,7 @@ import { designedAssetUrl } from "@/lib/designed-assets";
 import {
   buildCustomDesignPath,
   getBrandBySlug,
-  getCaseTotalPrice,
+  caseQuote,
   getCaseTypeBySlug,
   getModelsByBrand,
   PHONE_BRANDS,
@@ -161,9 +161,7 @@ export default function ApplyTemplateWizard({
 
   const initialStep: Step = initialBrandSlug ? "model" : "brand";
   const [step, setStep] = useState<Step>(initialStep);
-  const caseType = getCaseTypeBySlug(SELECTABLE_CASE_TYPE_SLUG);
-  const premadePrice = caseType ? getCaseTotalPrice(caseType, false) : null;
-  const customPrice = caseType ? getCaseTotalPrice(caseType, true) : null;
+  const quotedPrice = caseQuote(brandSlug || undefined).salePrice;
 
   const finish = useCallback(
     (
@@ -182,11 +180,9 @@ export default function ApplyTemplateWizard({
 
       if (nextIntent === "premade") {
         const purchaseCaseType = getCaseTypeBySlug(SELECTABLE_CASE_TYPE_SLUG);
-        const purchasePrice = purchaseCaseType
-          ? getCaseTotalPrice(purchaseCaseType, false)
-          : null;
+        const purchasePrice = caseQuote(nextBrandSlug).salePrice;
 
-        if (!purchaseCaseType || purchasePrice == null) return;
+        if (!purchaseCaseType) return;
 
         addCatalogCase({
           templateSlug: template.slug,
@@ -517,7 +513,7 @@ export default function ApplyTemplateWizard({
               className="flex min-h-11 w-full items-center justify-center rounded-xl bg-cyan-500 py-3 text-sm font-bold text-black transition hover:bg-cyan-400"
             >
               خرید طرح پیش‌ساخته
-              {premadePrice != null ? ` · ${formatToman(premadePrice)}` : ""}
+              {` · ${formatToman(quotedPrice)}`}
             </button>
             <button
               type="button"
@@ -525,7 +521,7 @@ export default function ApplyTemplateWizard({
               className="flex min-h-11 w-full items-center justify-center rounded-xl border border-cyan-500/50 bg-cyan-500/10 py-3 text-sm font-bold text-cyan-300 transition hover:bg-cyan-500/20"
             >
               طراحی اختصاصی
-              {customPrice != null ? ` · ${formatToman(customPrice)}` : ""}
+              {` · ${formatToman(quotedPrice)}`}
             </button>
           </div>
         ) : null}

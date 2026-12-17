@@ -7,7 +7,7 @@ import HomeDesignFilmstrip, { type FilmDesign } from "@/app/components/home/Home
 import HomeDiscovery from "@/app/components/home/HomeDiscovery";
 import HomeHero from "@/app/components/home/hero/HomeHero";
 import NavSearch from "@/app/components/layout/nav/NavSearch";
-import { getCaseTotalPrice, getCaseTypeBySlug, SELECTABLE_CASE_TYPE_SLUG } from "@/lib/cases/brands.static";
+import { caseQuote } from "@/lib/cases/brands.static";
 import {
   parsePublicListingQuery,
   publicBrowseShell,
@@ -63,9 +63,7 @@ type SearchParams = {
 };
 
 function printablePrice(): string {
-  const caseType = getCaseTypeBySlug(SELECTABLE_CASE_TYPE_SLUG);
-  if (!caseType) return "";
-  return formatToman(getCaseTotalPrice(caseType, true));
+  return formatToman(caseQuote().salePrice);
 }
 
 function collectionRail(catalog: DesignCatalog) {

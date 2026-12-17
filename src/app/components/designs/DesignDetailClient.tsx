@@ -15,12 +15,7 @@ import ApplyTemplateWizard, {
 import DockableAction from "@/app/components/ui/DockableAction";
 import DesignArtworkStage from "@/app/components/designs/DesignArtworkStage";
 import DesignImageZoom from "@/app/components/designs/DesignImageZoom";
-import {
-  CASE_TYPES,
-  getCaseTotalPrice,
-  isCaseTypeSelectable,
-  SELECTABLE_CASE_TYPE_SLUG,
-} from "@/lib/cases/brands.static";
+import { caseQuote } from "@/lib/cases/brands.static";
 import { designedAssetUrl } from "@/lib/designed-assets";
 import type { CaseTemplate } from "@/lib/design/types";
 import { formatToman } from "@/lib/shop/format";
@@ -80,14 +75,11 @@ export default function DesignDetailClient({
   const [wizardIntent, setWizardIntent] =
     useState<TemplatePurchaseIntent>("premade");
   const [forkDesignId, setForkDesignId] = useState<string | undefined>();
-  const [caseTypeSlug, setCaseTypeSlug] = useState(SELECTABLE_CASE_TYPE_SLUG);
   const [activeIndex, setActiveIndex] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   const active = gallery[activeIndex] ?? gallery[0];
-  const caseType =
-    CASE_TYPES.find((item) => item.slug === caseTypeSlug) ?? CASE_TYPES[0];
-  const premadePrice = caseType ? getCaseTotalPrice(caseType, false) : null;
-  const customPrice = caseType ? getCaseTotalPrice(caseType, true) : null;
+  const quote = caseQuote();
+  const samsungQuote = caseQuote("samsung");
 
   useEffect(() => {
     if (!phone || !slug) return;
@@ -256,57 +248,16 @@ export default function DesignDetailClient({
             </ul>
           ) : null}
 
-          <fieldset className="mt-6">
-            <legend className="text-sm font-semibold">نوع قاب</legend>
-            <div className="mt-3 grid gap-2">
-              {CASE_TYPES.map((item) => {
-                const selectable = isCaseTypeSelectable(item.slug);
-                return (
-                  <label
-                    key={item.slug}
-                    className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
-                      selectable
-                        ? "border-border"
-                        : "border-border/50 opacity-50"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="caseType"
-                        value={item.slug}
-                        checked={caseTypeSlug === item.slug}
-                        disabled={!selectable}
-                        onChange={() => setCaseTypeSlug(item.slug)}
-                      />
-                      {item.name}
-                    </span>
-                    <span>{formatToman(getCaseTotalPrice(item, false))}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          {premadePrice != null ? (
-            <p className="mt-4 text-sm text-muted">
-              طرح پیش‌ساخته:{" "}
-              <span className="font-black text-foreground">
-                {formatToman(premadePrice)}
-              </span>
-              {customPrice != null ? (
-                <>
-                  {" "}
-                  · طراحی اختصاصی:{" "}
-                  <span className="font-black text-foreground">
-                    {formatToman(customPrice)}
-                  </span>
-                </>
-              ) : null}
-            </p>
-          ) : null}
-          <p className="mt-2 text-sm text-muted">
+          <p className="mt-6 text-sm leading-7 text-muted">
+            جنس قاب دو بعدی دورژله‌ای است. دور قاب ژله‌ای است و جنس دیگری برای انتخاب وجود ندارد.
             این طرح روی همه مدل‌های گوشی قابل چاپ است.
+          </p>
+          <p className="mt-3 flex flex-wrap items-baseline gap-3">
+            <span className="text-sm text-muted line-through">{formatToman(quote.listPrice)}</span>
+            <span className="text-lg font-black text-foreground">{formatToman(quote.salePrice)}</span>
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            برای سامسونگ قیمت فروش {formatToman(samsungQuote.salePrice)} است.
           </p>
 
           {user && phone ? (

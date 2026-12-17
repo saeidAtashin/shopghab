@@ -43,6 +43,16 @@ export const PHONE_MODELS: PhoneModel[] = [
 
 export const SELECTABLE_CASE_TYPE_SLUG = "matte";
 
+export const CASE_LIST_PRICE = 1_550_000;
+export const CASE_SALE_PRICE = 1_300_000;
+export const SAMSUNG_SALE_DISCOUNT = 100_000;
+
+export function caseQuote(brandSlug?: string): { listPrice: number; salePrice: number } {
+  const salePrice =
+    brandSlug === "samsung" ? CASE_SALE_PRICE - SAMSUNG_SALE_DISCOUNT : CASE_SALE_PRICE;
+  return { listPrice: CASE_LIST_PRICE, salePrice };
+}
+
 export function isCaseTypeSelectable(slug: string): boolean {
   return slug === SELECTABLE_CASE_TYPE_SLUG;
 }
@@ -53,49 +63,13 @@ export function buildCustomDesignPath(brandSlug: string, modelSlug: string): str
 
 export const CASE_TYPES: CaseType[] = [
   {
-    slug: "clear",
-    name: "قاب شفاف",
-    description: "نمایش کامل رنگ گوشی با محافظت ضد ضربه",
-    price: 890_000,
-    customizationFee: 150_000,
-    color: "#e8f4fc",
-    material: "clear",
-  },
-  {
-    slug: "matte",
-    name: "قاب مات",
-    description: "سطح مات ضد لغزش، مناسب چاپ اختصاصی",
-    price: 950_000,
-    customizationFee: 150_000,
+    slug: SELECTABLE_CASE_TYPE_SLUG,
+    name: "قاب دو بعدی دورژله‌ای",
+    description: "قاب دو بعدی با دور ژله‌ای؛ جنس قاب ثابت است و انتخاب دیگری ندارد.",
+    price: CASE_SALE_PRICE,
+    customizationFee: 0,
     color: "#2a2a2e",
     material: "matte",
-  },
-  {
-    slug: "glass",
-    name: "قاب شیشه‌ای",
-    description: "پوشش شیشه‌ای براق با لبه سیلیکونی",
-    price: 1_050_000,
-    customizationFee: 180_000,
-    color: "#1a1a2e",
-    material: "glass",
-  },
-  {
-    slug: "silicone",
-    name: "قاب سیلیکونی",
-    description: "نرم و انعطاف‌پذیر، محافظت عالی",
-    price: 750_000,
-    customizationFee: 120_000,
-    color: "#3b3b45",
-    material: "silicone",
-  },
-  {
-    slug: "leather",
-    name: "قاب چرمی",
-    description: "چرم مصنوعی با بافت لوکس",
-    price: 1_200_000,
-    customizationFee: 200_000,
-    color: "#4a3728",
-    material: "leather",
   },
 ];
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { caseQuote } from "../cases/brands.static";
 import { designProductJsonLd } from "../seo/jsonld";
 import { createPageMetadata } from "../seo/metadata";
 import { featuredModelDesigns, modelPageJsonLd, resolveModelSeo } from "../seo/case-model-seo";
@@ -96,10 +97,10 @@ test("design pages get a short body and three faqs without ratings", () => {
     description: "توضیح",
     path: "/designs/gorb-e",
     sku: "dsn_test",
-    priceToman: 950_000,
+    priceToman: 1_300_000,
   });
   const offers = product.offers as { price: number; priceCurrency: string };
-  assert.equal(offers.price, 9_500_000);
+  assert.equal(offers.price, 13_000_000);
   assert.equal(offers.priceCurrency, "IRR");
   assert.equal("aggregateRating" in product, false);
 
@@ -109,6 +110,14 @@ test("design pages get a short body and three faqs without ratings", () => {
   };
   assert.equal(robots.index, false);
   assert.equal(robots.follow, true);
+});
+
+test("samsung sale price is 100000 toman below the shared sale price", () => {
+  assert.equal(caseQuote().listPrice, 1_550_000);
+  assert.equal(caseQuote().salePrice, 1_300_000);
+  assert.equal(caseQuote("apple").salePrice, 1_300_000);
+  assert.equal(caseQuote("samsung").salePrice, 1_200_000);
+  assert.equal(caseQuote("samsung").listPrice, 1_550_000);
 });
 
 test("model hubs list at most twelve designs and do not repeat the brand crumb", () => {

@@ -46,7 +46,7 @@ import { useShopCart } from "@/app/context/ShopCartContext";
 import {
   getBrandBySlug,
   getCaseTypeBySlug,
-  getCaseTotalPrice,
+  caseQuote,
   getModelBySlug,
 } from "@/lib/cases";
 import type { EditorDesignPicker } from "@/lib/catalog/editor-picker";
@@ -147,6 +147,7 @@ export default function EditorPageClient({
   const brand = getBrandBySlug(brandSlug)!;
   const model = getModelBySlug(brandSlug, modelSlug)!;
   const caseType = getCaseTypeBySlug(caseTypeSlug)!;
+  const salePrice = caseQuote(brandSlug).salePrice;
 
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -521,7 +522,7 @@ export default function EditorPageClient({
       if (stageRef.current) {
         previewUrl = await exportStageToPng(stageRef.current, 2);
       }
-      const price = getCaseTotalPrice(caseType, true);
+      const price = salePrice;
       const payload = {
         designId: saved.id,
         previewUrl,
@@ -563,6 +564,7 @@ export default function EditorPageClient({
     brandSlug,
     modelSlug,
     caseTypeSlug,
+    salePrice,
     user,
     promptPhoneLogin,
   ]);
@@ -825,7 +827,7 @@ export default function EditorPageClient({
           <DockableAction className="ms-auto shrink-0">
             <EditorBuyButton
               busy={buyBusy}
-              price={formatToman(getCaseTotalPrice(caseType, true))}
+              price={formatToman(salePrice)}
               onClick={() => void handleBuy()}
               compact
             />
@@ -1004,7 +1006,7 @@ export default function EditorPageClient({
           <DockableAction className="mr-auto shrink-0">
             <EditorBuyButton
               busy={buyBusy}
-              price={formatToman(getCaseTotalPrice(caseType, true))}
+              price={formatToman(salePrice)}
               onClick={() => void handleBuy()}
             />
           </DockableAction>

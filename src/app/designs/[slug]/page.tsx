@@ -19,7 +19,7 @@ import {
   relatedDesigns,
 } from "@/lib/catalog/logic";
 import { DESIGN_EXPLORE_LINKS, designPageBody, designPageFaq } from "@/lib/catalog/seo-copy";
-import { CASE_TYPES, getCaseTotalPrice, SELECTABLE_CASE_TYPE_SLUG } from "@/lib/cases/brands.static";
+import { caseQuote } from "@/lib/cases/brands.static";
 import { selectProductImages } from "@/lib/mockups/display";
 import { readCatalog } from "@/lib/catalog/store";
 import { breadcrumbJsonLd, breadcrumbTrail } from "@/lib/seo/breadcrumbs";
@@ -70,8 +70,7 @@ export default async function DesignDetailPage({ params }: Props) {
     categoryName: category?.name,
   });
   const faq = designPageFaq({ title: direct.title, categoryName: category?.name });
-  const matte = CASE_TYPES.find((item) => item.slug === SELECTABLE_CASE_TYPE_SLUG);
-  const priceToman = matte ? getCaseTotalPrice(matte, false) : undefined;
+  const priceToman = caseQuote().salePrice;
   const path = `/designs/${direct.slug}`;
   const exploreLinks = [
     ...chain.map((item) => ({
