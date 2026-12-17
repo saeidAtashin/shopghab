@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
+import { verifyDigiPayPayment } from "@/lib/payments/digipay";
 import { verifyTorobPayPayment } from "@/lib/payments/torobpay";
 import { verifyZarinPalPayment } from "@/lib/payments/zarinpal";
 
@@ -30,19 +31,25 @@ export default function PaymentCallbackPage({ searchParams }: Props) {
         setStatus("success");
         return;
       }
-      if (params.method === "torob") {
+      if (params.method === "torob" || params.method === "digipay") {
         if (!params.orderId) {
           setStatus("failed");
           return;
         }
+        const verify =
+          params.method === "digipay" ? verifyDigiPayPayment : verifyTorobPayPayment;
+        const paidPath =
+          params.method === "digipay"
+            ? "/api/shop/orders/digipay-paid"
+            : "/api/shop/orders/torob-paid";
         try {
-          const result = await verifyTorobPayPayment(params.orderId);
+          const result = await verify(params.orderId);
           if (result.success !== true) {
             setFailureMessage(result.message ?? null);
             setStatus("failed");
             return;
           }
-          await fetch("/api/shop/orders/torob-paid", {
+          await fetch(paidPath, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ orderId: params.orderId }),

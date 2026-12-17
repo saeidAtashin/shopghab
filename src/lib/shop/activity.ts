@@ -12,7 +12,7 @@ export const CARD_TO_CARD = {
   number: "6219861904903001",
 } as const;
 
-export type PaymentMethod = "zarinpal" | "card_to_card" | "torobpay";
+export type PaymentMethod = "zarinpal" | "card_to_card" | "torobpay" | "digipay";
 export type ShopOrderStatus = "paid" | "receipt_uploaded" | "confirmed" | "payment_pending";
 
 export type PresenceRecord = {

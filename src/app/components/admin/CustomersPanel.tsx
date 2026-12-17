@@ -13,6 +13,7 @@ const METHOD_LABEL: Record<PaymentMethod, string> = {
   zarinpal: "زرین‌پال",
   card_to_card: "کارت به کارت",
   torobpay: "ترب‌پی",
+  digipay: "دیجی‌پی",
 };
 
 const STATUS_LABEL: Record<ShopOrderStatus, string> = {

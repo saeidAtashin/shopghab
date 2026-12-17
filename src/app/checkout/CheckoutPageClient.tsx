@@ -56,6 +56,7 @@ import {
   TOROBPAY_MAX_TOMAN,
   TOROBPAY_MIN_TOMAN,
 } from "@/lib/payments/torobpay";
+import { listPaymentMethods, requestDigiPayPayment } from "@/lib/payments/digipay";
 import { requestZarinPalPayment } from "@/lib/payments/zarinpal";
 
 import {
@@ -97,19 +98,13 @@ type FieldErrors = {
 type CheckoutField = "name" | "phone" | "address" | "province" | "city" | "postalCode";
 
 type FuturePaymentMethod = {
-  id: "digipay" | "snappay";
+  id: "snappay";
   title: string;
   description: string;
   logo: string;
 };
 
 const FUTURE_PAYMENT_METHODS: FuturePaymentMethod[] = [
-  {
-    id: "digipay",
-    title: "دیجی‌پی",
-    description: "پرداخت اعتباری و اقساطی",
-    logo: "D",
-  },
   {
     id: "snappay",
     title: "اسنپ‌پی",
@@ -144,6 +139,13 @@ const TOROB_PAYMENT_OPTION: PaymentOption = {
   id: "torobpay",
   title: "پرداخت از طریق ترب",
   description: "خرید اعتباری ترب‌پی",
+  icon: <Wallet className="h-5 w-5" />,
+};
+
+const DIGIPAY_PAYMENT_OPTION: PaymentOption = {
+  id: "digipay",
+  title: "دیجی‌پی",
+  description: "پرداخت اعتباری و اقساطی",
   icon: <Wallet className="h-5 w-5" />,
 };
 
@@ -341,7 +343,7 @@ function FuturePaymentOption({ method }: { method: FuturePaymentMethod }) {
 // --------------------------------------------------
 
 export default function CheckoutPageClient() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const { requestSubmit, verifying, modalOpen, modalProps } =
     usePhoneVerifiedSubmit();
@@ -381,6 +383,7 @@ export default function CheckoutPageClient() {
   const [torobEligible, setTorobEligible] = useState(false);
   const [torobTitle, setTorobTitle] = useState("");
   const [torobDescription, setTorobDescription] = useState("");
+  const [digipayOption, setDigipayOption] = useState<PaymentOption | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("zarinpal");
 
@@ -434,6 +437,44 @@ export default function CheckoutPageClient() {
     };
   }, [subtotal]);
 
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      setDigipayOption(null);
+      setPaymentMethod((current) => (current === "digipay" ? "zarinpal" : current));
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    void listPaymentMethods(controller.signal)
+      .then((methods) => {
+        if (!active) return;
+        const digipay = methods.find((method) => method.code === "digipay");
+        if (!digipay) {
+          setDigipayOption(null);
+          setPaymentMethod((current) => (current === "digipay" ? "zarinpal" : current));
+          return;
+        }
+        setDigipayOption({
+          ...DIGIPAY_PAYMENT_OPTION,
+          title: digipay.title?.trim() || DIGIPAY_PAYMENT_OPTION.title,
+          description: digipay.description?.trim() || DIGIPAY_PAYMENT_OPTION.description,
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setDigipayOption(null);
+        setPaymentMethod((current) => (current === "digipay" ? "zarinpal" : current));
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [authLoading, user]);
+
   // ----------------------------------------------
   // Cart Items
   // ----------------------------------------------
@@ -485,18 +526,22 @@ export default function CheckoutPageClient() {
 
   const isCardToCard = paymentMethod === "card_to_card";
   const isTorobPay = paymentMethod === "torobpay";
+  const isDigiPay = paymentMethod === "digipay";
   const [onlineOption, cardOption] = PAYMENT_OPTIONS;
-  const visiblePaymentOptions: PaymentOption[] = torobEligible
-    ? [
-        onlineOption,
-        {
-          ...TOROB_PAYMENT_OPTION,
-          title: torobTitle || TOROB_PAYMENT_OPTION.title,
-          description: torobDescription || TOROB_PAYMENT_OPTION.description,
-        },
-        cardOption,
-      ]
-    : PAYMENT_OPTIONS;
+  const visiblePaymentOptions: PaymentOption[] = [
+    onlineOption,
+    ...(digipayOption ? [digipayOption] : []),
+    ...(torobEligible
+      ? [
+          {
+            ...TOROB_PAYMENT_OPTION,
+            title: torobTitle || TOROB_PAYMENT_OPTION.title,
+            description: torobDescription || TOROB_PAYMENT_OPTION.description,
+          },
+        ]
+      : []),
+    cardOption,
+  ];
 
   const isProcessing = loading || verifying;
 
@@ -782,6 +827,39 @@ export default function CheckoutPageClient() {
       }
 
       const payment = await requestTorobPayPayment(torobOrderId);
+
+      clearCart();
+      window.location.href = payment.paymentUrl;
+      return;
+    }
+
+    if (isDigiPay) {
+      const digipayOrderId = parseTorobOrderId(order.orderId);
+      if (digipayOrderId === null) {
+        throw new Error("سفارش برای پرداخت دیجی‌پی ثبت نشد.");
+      }
+
+      const recordResponse = await fetch("/api/shop/orders/record", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderId: order.orderId,
+          orderCode: order.orderCode,
+          paymentMethod: "digipay",
+          ...payload,
+        }),
+      });
+
+      if (!recordResponse.ok) {
+        const result = (await recordResponse.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        throw new Error(result.error || "ثبت اطلاعات سفارش انجام نشد.");
+      }
+
+      const payment = await requestDigiPayPayment(digipayOrderId);
 
       clearCart();
       window.location.href = payment.paymentUrl;

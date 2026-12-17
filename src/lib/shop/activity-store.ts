@@ -184,13 +184,14 @@ export function createCardOrder(
   });
 }
 
-export function markTorobOrderPaid(
+function markPendingGatewayPaid(
   id: string,
+  method: "torobpay" | "digipay",
 ): Promise<{ order: PublicShopOrder; updated: boolean } | null> {
   return enqueue(() => {
     const activity = readShopActivity();
     const order = activity.orders.find((entry) => entry.id === id);
-    if (!order || order.paymentMethod !== "torobpay") return null;
+    if (!order || order.paymentMethod !== method) return null;
     if (order.status === "paid" || order.status === "confirmed") {
       return { order: toPublicOrder(order), updated: false };
     }
@@ -199,6 +200,14 @@ export function markTorobOrderPaid(
     writeShopActivity(activity);
     return { order: toPublicOrder(order), updated: true };
   });
+}
+
+export function markTorobOrderPaid(id: string) {
+  return markPendingGatewayPaid(id, "torobpay");
+}
+
+export function markDigipayOrderPaid(id: string) {
+  return markPendingGatewayPaid(id, "digipay");
 }
 
 export function confirmShopOrder(id: string): Promise<PublicShopOrder | null> {
