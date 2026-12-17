@@ -34,9 +34,9 @@ jobs:
 
       - name: Pack Next.js build
         run: |
+          rm -rf .next/standalone/public/designed/mockups
           tar -czf shopghab-next.tgz .next/standalone .next/static
           printf '%s\n' "${{ github.sha }}" > deploy-sha.txt
-
       - name: Publish deploy-latest release
         env:
           GH_TOKEN: ${{ github.token }}
