@@ -153,7 +153,7 @@ export default function HomeCasePage({ searchParams }: { searchParams: SearchPar
       chips: [],
     });
   }
-  const featured = storyCards[0] ?? picks[0];
+  const featured = storyCards.at(0) ?? picks.at(0);
   const shownIds = new Set(result.items.map((design) => design.id));
   const heroDesigns = heroFilmDesigns(
     queryPublicDesigns(catalog, {
@@ -180,7 +180,7 @@ export default function HomeCasePage({ searchParams }: { searchParams: SearchPar
         </section>
       ) : undefined,
   };
-  const feed: HomeFeedBlock[] = landing.order.flatMap((id) => {
+  const feed: HomeFeedBlock[] = landing.order.flatMap((id): HomeFeedBlock[] => {
     if (id === "designs") return landing.designs.visible ? [{ id }] : [];
     if (id === "filmstrip" && !landing.filmstrip.visible) return [];
     if (id === "recent" && !landing.recent.visible) return [];
