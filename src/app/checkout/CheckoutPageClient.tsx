@@ -71,6 +71,7 @@ import {
 } from "@/lib/shop/activity";
 
 import { formatToman, submitShopOrder } from "@/lib/shop";
+import { ensureServerCart } from "@/lib/shop/server-cart";
 import { linePreview } from "@/lib/shop/line-preview";
 import { getReadyCaseById } from "@/lib/cases/ready.static";
 import { getCartItemKey } from "@/lib/shop/types";
@@ -725,7 +726,6 @@ export default function CheckoutPageClient() {
       address: deliveryAddress(address, province, city, postalCode),
       note: note.trim() || undefined,
       items,
-      ...(onlineMethodId === null ? {} : { payment_method_id: onlineMethodId }),
     };
 
     // --------------------------------------------
@@ -786,7 +786,8 @@ export default function CheckoutPageClient() {
     // Create Online Order
     // --------------------------------------------
 
-    const order = await submitShopOrder(payload);
+    await ensureServerCart(items);
+    const order = await submitShopOrder(onlineMethodId);
 
     if (isTorobPay) {
       const torobOrderId = parseTorobOrderId(order.orderId);

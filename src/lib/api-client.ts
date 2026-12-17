@@ -47,6 +47,18 @@ export class ApiError extends Error {
   }
 }
 
+function errorDetailMessage(payload: unknown): string | undefined {
+  if (!payload || typeof payload !== "object" || !("details" in payload)) return undefined;
+  const details = (payload as { details?: unknown }).details;
+  if (!Array.isArray(details)) return undefined;
+  for (const item of details) {
+    if (!item || typeof item !== "object" || !("message" in item)) continue;
+    const message = (item as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message.trim();
+  }
+  return undefined;
+}
+
 function errorReasons(payload: unknown): string[] {
   if (!payload || typeof payload !== "object" || !("details" in payload)) return [];
   const details = (payload as { details?: unknown }).details;
@@ -98,13 +110,15 @@ export async function apiRequest<T = unknown>(
   }
 
   if (!response.ok) {
-    const message =
+    const detailMessage = errorDetailMessage(payload);
+    const topMessage =
       payload &&
         typeof payload === "object" &&
         "message" in payload &&
         typeof (payload as { message?: unknown }).message === "string"
         ? (payload as { message: string }).message
-        : `Request failed with status ${response.status}`;
+        : undefined;
+    const message = detailMessage || topMessage || `Request failed with status ${response.status}`;
     throw new ApiError(message, response.status, errorReasons(payload));
   }
 

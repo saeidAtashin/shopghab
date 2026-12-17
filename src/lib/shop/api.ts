@@ -1,14 +1,14 @@
 import { ApiError, apiRequest } from "@/lib/api-client";
-import type { ShopOrderPayload, ShopOrderResponse } from "./types";
+import type { ShopOrderResponse } from "./types";
 
 export async function submitShopOrder(
-  payload: ShopOrderPayload,
+  paymentMethodId: number,
 ): Promise<ShopOrderResponse> {
   try {
     return await apiRequest<ShopOrderResponse>("/shop/orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ payment_method_id: paymentMethodId }),
     });
   } catch (error) {
     if (error instanceof ApiError && error.status >= 500) {
