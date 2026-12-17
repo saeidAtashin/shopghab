@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import { Suspense } from "react";
 
 import "./globals.css";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
+import InitialScroll from "./components/layout/InitialScroll";
+import SkipToContent from "./components/layout/SkipToContent";
 import SiteBottomChrome from "./components/layout/SiteBottomChrome";
 import SiteFooter from "./components/layout/SiteFooter";
 import GoogleAnalytics from "./components/seo/GoogleAnalytics";
@@ -68,12 +71,11 @@ export default function RootLayout({
       <body
         className={`${vazirmatn.variable} bg-background text-foreground`}
       >
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[200] focus:rounded-xl focus:bg-cyan-400 focus:px-4 focus:py-3 focus:font-bold focus:text-zinc-950"
-        >
-          رفتن به محتوای اصلی
-        </a>
+        <Script id="initial-scroll" strategy="beforeInteractive">
+          {`(function(){try{var nav=performance.getEntriesByType("navigation")[0];if(!nav||(nav.type!=="navigate"&&nav.type!=="reload"))return;if("scrollRestoration"in history)history.scrollRestoration="manual";if(location.hash==="#main")history.replaceState(null,"",location.pathname+location.search);if(!location.hash)scrollTo(0,0);}catch(e){}})();`}
+        </Script>
+        <InitialScroll />
+        <SkipToContent />
         <ThemeProvider>
         <AuthProvider>
           <ShopCartProvider>
