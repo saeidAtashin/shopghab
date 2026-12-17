@@ -106,7 +106,22 @@ export default function HomeDesignFilmstrip({ designs, className }: Props) {
     const print = printRef.current;
     if (!stage || !frame || !print) return;
 
+    const desktopQuery = window.matchMedia("(min-width: 1280px)");
+
     const alignStage = () => {
+      if (desktopQuery.matches) {
+        stage.style.width = "100%";
+        stage.style.maxWidth = "100%";
+        stage.style.marginLeft = "0px";
+        stage.style.transform = "none";
+        const columnWidth = stage.clientWidth;
+        const frameWidth = Math.min(columnWidth, window.innerHeight * (FRAME.width / FRAME.height));
+        frame.style.width = `${frameWidth}px`;
+        frame.style.height = `${frameWidth * (FRAME.height / FRAME.width)}px`;
+        frame.style.transform = "none";
+        return;
+      }
+
       const width = document.documentElement.clientWidth;
       stage.style.width = `${width}px`;
       stage.style.maxWidth = "none";
@@ -115,6 +130,8 @@ export default function HomeDesignFilmstrip({ designs, className }: Props) {
       const left = stage.getBoundingClientRect().left;
       stage.style.transform = `translate3d(${-left}px,0,0)`;
 
+      frame.style.width = "min(100vw, calc(100dvh * 4 / 3))";
+      frame.style.height = "min(100dvh, 75vw)";
       frame.style.transform = "none";
       const frameRect = frame.getBoundingClientRect();
       const nudge = width / 2 - (frameRect.left + frameRect.width / 2);
@@ -131,7 +148,9 @@ export default function HomeDesignFilmstrip({ designs, className }: Props) {
         innerCell,
         outerCell: innerCell * OUTER_SCALE,
         outerHeight: frameHeight * (PRINT.height / FRAME.height) * OUTER_SCALE,
-        phoneCenter: document.documentElement.clientWidth / 2 - stageRect.left,
+        phoneCenter: desktopQuery.matches
+          ? stage.clientWidth / 2
+          : document.documentElement.clientWidth / 2 - stageRect.left,
         count,
       };
       const prev = metricsRef.current;
@@ -152,10 +171,13 @@ export default function HomeDesignFilmstrip({ designs, className }: Props) {
     applyMetrics();
     const observer = new ResizeObserver(applyMetrics);
     observer.observe(frame);
+    if (stage.parentElement) observer.observe(stage.parentElement);
     window.addEventListener("resize", applyMetrics);
+    desktopQuery.addEventListener("change", applyMetrics);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", applyMetrics);
+      desktopQuery.removeEventListener("change", applyMetrics);
     };
   }, [count]);
 
@@ -236,7 +258,7 @@ export default function HomeDesignFilmstrip({ designs, className }: Props) {
       aria-label="طرح‌های قاب"
       dir="ltr"
       data-filmstrip=""
-      className={cn("relative z-30 flex max-w-none touch-pan-y items-center justify-center", className)}
+      className={cn("relative flex max-w-none touch-pan-y items-center justify-center", className)}
       onDragStart={(event) => event.preventDefault()}
       onPointerDown={(event) => {
         if (event.button !== 0) return;

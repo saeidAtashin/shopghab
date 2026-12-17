@@ -49,12 +49,19 @@ function CategoryImage({ src, sizes, className }: { src: string; sizes: string; 
 const SCROLL_GUTTER = "pe-1 [scrollbar-width:thin]";
 
 export default function HomeCategoryMosaic({ items, className }: Props) {
-  if (items.length === 0) return null;
-  const circles = [...items.slice(0, 4), ...items.slice(6)];
-  const tiles = items.slice(4, 6);
+  const unique: TaxonomyCard[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    unique.push(item);
+  }
+  if (unique.length === 0) return null;
+  const circles = [...unique.slice(0, 4), ...unique.slice(6)];
+  const tiles = unique.slice(4, 6);
 
   return (
-    <section aria-label="دسته‌ها" className={cn("flex min-h-0 min-w-0 flex-col xl:h-full", className)}>
+    <section aria-label="دسته‌ها" className={cn("min-w-0", className)}>
       <div className="xl:hidden">
         <ul
           className={cn(
@@ -104,18 +111,13 @@ export default function HomeCategoryMosaic({ items, className }: Props) {
         ) : null}
       </div>
 
-      <div
-        className={cn(
-          "hidden h-full min-h-0 gap-3 overflow-y-auto overscroll-contain xl:grid xl:grid-cols-2 xl:auto-rows-[calc((100%-1.5rem)/3)]",
-          SCROLL_GUTTER,
-        )}
-      >
-        {items.map((item, index) => (
+      <div className="hidden gap-3 xl:grid xl:grid-cols-4">
+        {unique.map((item, index) => (
           <Link
             key={item.id}
             href={item.href}
             className={cn(
-              "group relative block h-full min-h-0 overflow-hidden rounded-2xl bg-[#05070e] ring-1 transition duration-300",
+              "group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#05070e] ring-1 transition duration-300",
               ACCENTS[index % ACCENTS.length].ring,
               ACCENTS[index % ACCENTS.length].tile,
             )}

@@ -4,9 +4,11 @@ import HomeBenefits from "@/app/components/home/HomeBenefits";
 import HomeCategoryMosaic from "@/app/components/home/HomeCategoryMosaic";
 import HomeCollections from "@/app/components/home/HomeCollections";
 import HomeDesignFilmstrip, { type FilmDesign } from "@/app/components/home/HomeDesignFilmstrip";
-import HomeDiscovery from "@/app/components/home/HomeDiscovery";
+import HomeDiscovery, { type HomeFeedBlock } from "@/app/components/home/HomeDiscovery";
 import HomeHero from "@/app/components/home/hero/HomeHero";
 import HomeHighlights from "@/app/components/home/HomeHighlights";
+import HomeRecentDesigns from "@/app/components/home/HomeRecentDesigns";
+import TaxonomyCards from "@/app/components/home/taxonomy/TaxonomyCards";
 import NavSearch from "@/app/components/layout/nav/NavSearch";
 import { caseQuote } from "@/lib/cases/brands.static";
 import {
@@ -17,14 +19,13 @@ import {
 } from "@/lib/catalog/logic";
 import type { DesignCatalog } from "@/lib/catalog/schema";
 import { readCatalog } from "@/lib/catalog/store";
-import { selectLandingItems } from "@/lib/landing/sections";
+import { selectLandingItems, type LandingBlockId } from "@/lib/landing/sections";
 import { highlightFileExists, readHighlights } from "@/lib/highlights/store";
 import { highlightLinkCatalog, toPublicHighlights } from "@/lib/highlights/links";
 import { readLandingSections } from "@/lib/landing/store";
 import { landingTaxonomy, type TaxonomyCard } from "@/lib/landing/taxonomy";
 import { formatToman } from "@/lib/shop/format";
 
-const HOME_PAGE_SIZE = 24;
 const HERO_FILM_COUNT = 12;
 
 function heroFilmDesigns(
@@ -92,15 +93,16 @@ function collectionRail(catalog: DesignCatalog) {
 export default function HomeCasePage({ searchParams }: { searchParams: SearchParams }) {
   const query = parsePublicListingQuery(searchParams);
   const catalog = readCatalog();
+  const landing = readLandingSections();
+  const browsing = query.q.length > 0 || query.attrs.length > 0;
   const result = queryPublicDesigns(catalog, {
     q: query.q,
     sort: query.sort,
     page: 1,
-    pageSize: HOME_PAGE_SIZE,
+    pageSize: landing.designs.limit,
     attributeValueIds: query.attrs,
   });
 
-  const landing = readLandingSections();
   const taxonomy = landingTaxonomy(
     catalog,
     {
@@ -125,6 +127,9 @@ export default function HomeCasePage({ searchParams }: { searchParams: SearchPar
   const collectionItems = landing.collections.visible
     ? selectLandingItems(taxonomy.collections, landing.collections.itemIds)
     : [];
+  const featureItems = landing.features.visible
+    ? selectLandingItems(taxonomy.features, landing.features.itemIds)
+    : [];
   const picks = publicPickCards(catalog);
   const categoryNames = Object.fromEntries(catalog.categories.map((category) => [category.id, category.name]));
   const priceLabel = printablePrice();
@@ -148,29 +153,58 @@ export default function HomeCasePage({ searchParams }: { searchParams: SearchPar
       chips: [],
     });
   }
-  const featured = storyCards[0];
+  const featured = storyCards[0] ?? picks[0];
+  const shownIds = new Set(result.items.map((design) => design.id));
   const heroDesigns = heroFilmDesigns(
-    queryPublicDesigns(catalog, { sort: "featured", page: 1, pageSize: HERO_FILM_COUNT }).items,
+    queryPublicDesigns(catalog, {
+      sort: "featured",
+      page: 1,
+      pageSize: HERO_FILM_COUNT + landing.designs.limit,
+    }).items.filter((design) => !shownIds.has(design.id)),
   );
+  const feedContent: Partial<Record<LandingBlockId, HomeFeedBlock["content"]>> = {
+    filmstrip:
+      heroDesigns.length > 0 ? <HomeDesignFilmstrip designs={heroDesigns} /> : undefined,
+    categories: categoryItems.length > 0 ? <HomeCategoryMosaic items={categoryItems} /> : undefined,
+    recent: <HomeRecentDesigns />,
+    collections: storyCards.length > 0 ? <HomeCollections cards={storyCards} /> : undefined,
+    features:
+      featureItems.length > 0 ? (
+        <section aria-label="ویژگی‌ها" className="space-y-3">
+          <h2 className="text-lg font-black text-foreground">ویژگی‌ها</h2>
+          <TaxonomyCards
+            items={featureItems}
+            style={landing.features.style}
+            contained={landing.features.style === "bento"}
+          />
+        </section>
+      ) : undefined,
+  };
+  const feed: HomeFeedBlock[] = landing.order.flatMap((id) => {
+    if (id === "designs") return landing.designs.visible ? [{ id }] : [];
+    if (id === "filmstrip" && !landing.filmstrip.visible) return [];
+    if (id === "recent" && !landing.recent.visible) return [];
+    if (id === "categories" && !landing.categories.visible) return [];
+    if (id === "collections" && !landing.collections.visible) return [];
+    if (id === "features" && !landing.features.visible) return [];
+    const content = feedContent[id];
+    if (!content) return [];
+    return [{ id, content }];
+  });
 
   return (
     <main
       id="main"
       tabIndex={-1}
-      className="home-storefront min-h-screen overflow-x-clip pb-16 pt-16 outline-none xl:px-6 xl:pt-24">
+      className="home-storefront min-h-screen pb-16 pt-16 outline-none xl:px-6 xl:pt-24">
       <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-4">
         <NavSearch placeholder="جستجو در طرح‌ها..." className="mx-4 xl:mx-0 xl:hidden" />
         <HomeHighlights
           items={toPublicHighlights(readHighlights(), highlightLinkCatalog(catalog), highlightFileExists)}
         />
-        <div className="relative flex flex-col gap-4 xl:block">
-          <HomeHero className={categoryItems.length > 0 ? "xl:ms-[calc(28rem+1rem)]" : undefined} />
-          {categoryItems.length > 0 ? (
-            <HomeCategoryMosaic
-              items={categoryItems}
-              className="px-4 sm:px-6 xl:absolute xl:inset-y-0 xl:start-0 xl:w-[28rem] xl:overflow-hidden xl:px-0"
-            />
-          ) : null}
+        <div className="flex flex-col gap-4 overflow-x-clip">
+        <div className="overflow-x-clip">
+          <HomeHero />
         </div>
         <div className="flex flex-col gap-4 px-4 sm:px-6 xl:px-0">
 
@@ -214,22 +248,23 @@ export default function HomeCasePage({ searchParams }: { searchParams: SearchPar
           categoryNames={categoryNames}
           priceLabel={priceLabel}
           total={result.total}
-          pageCount={result.pageCount}
+          designsVisible={landing.designs.visible}
+          browsing={browsing}
           featured={
             featured
               ? {
                   title: featured.title,
                   href: featured.href,
                   image: featured.image,
-                  description: featured.description || featured.title,
+                  description:
+                    "description" in featured ? featured.description || featured.title : featured.title,
                 }
               : null
           }
           rail={collectionRail(catalog)}
-          film={heroDesigns}
+          feed={feed}
         />
-
-        <HomeCollections cards={storyCards} />
+        </div>
         </div>
       </div>
     </main>

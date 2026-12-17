@@ -178,6 +178,10 @@ export function sanitizeLandingBanners(
   }
   const cards = landingTaxonomy(catalog);
   const next: LandingSections = {
+    order: sections.order,
+    designs: sections.designs,
+    filmstrip: sections.filmstrip,
+    recent: sections.recent,
     categories: { ...sections.categories },
     features: { ...sections.features },
     collections: { ...sections.collections },

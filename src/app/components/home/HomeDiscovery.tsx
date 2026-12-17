@@ -10,21 +10,11 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 
 import BrowseLink from "@/app/components/designs/BrowseLink";
 import CatalogDesignCard from "@/app/components/designs/CatalogDesignCard";
 import StorefrontToolbar from "@/app/components/designs/StorefrontToolbar";
-import HomeDesignFilmstrip, {
-  type FilmDesign,
-} from "@/app/components/home/HomeDesignFilmstrip";
 import {
   colorSwatch,
   filterToneHex,
@@ -41,8 +31,14 @@ import {
 } from "@/lib/catalog/browse";
 import type { PublicDesign } from "@/lib/catalog/schema";
 import { designedAssetUrl } from "@/lib/designed-assets";
+import type { LandingBlockId } from "@/lib/landing/sections";
 import { lockPageScroll } from "@/lib/scroll-lock";
 import { cn } from "@/lib/utils";
+
+export type HomeFeedBlock = {
+  id: LandingBlockId;
+  content?: ReactNode;
+};
 
 export type HomeRail = {
   title: string;
@@ -71,11 +67,15 @@ type Props = {
   categoryNames: Record<string, string>;
   priceLabel: string;
   total: number;
-  pageCount: number;
+  designsVisible: boolean;
+  browsing: boolean;
   featured: HomeFeaturedCollection | null;
   rail: HomeRail | null;
-  film: FilmDesign[];
+  feed: HomeFeedBlock[];
 };
+
+const stickyRailClass =
+  "xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:overscroll-contain xl:pe-1 [scrollbar-width:thin]";
 
 const fieldClass =
   "min-h-11 w-full rounded-xl border border-border bg-input-bg px-3 text-sm text-foreground outline-none focus:border-[#5145FF]";
@@ -125,62 +125,54 @@ const COLLAPSED_BY_DEFAULT = new Set([
   "language",
 ]);
 
-function gridColumns(cards: HTMLElement[]) {
-  const first = cards[0];
-  if (!first) return 1;
-  const top = first.getBoundingClientRect().top;
-  let count = 1;
-  for (let index = 1; index < cards.length; index += 1) {
-    const card = cards[index];
-    if (!card || Math.abs(card.getBoundingClientRect().top - top) > 1) break;
-    count += 1;
-  }
-  return count;
-}
-
 function DesignGrid({
   designs,
-  film,
-  filmAfter,
   priceLabel,
   categoryNames,
+  total,
+  catalogHref,
 }: {
   designs: PublicDesign[];
-  film: FilmDesign[];
-  filmAfter: number | null;
   priceLabel: string;
   categoryNames: Record<string, string>;
+  total: number;
+  catalogHref: string;
 }) {
-  const cutoff = filmAfter ?? designs.length;
-  const lead = designs.slice(0, cutoff);
-  const rest = designs.slice(cutoff);
-  const cards = (list: PublicDesign[], offset: number) =>
-    list.map((design, index) => (
-      <div key={design.id} data-design-card>
-        <CatalogDesignCard
-          design={design}
-          variant="storefront"
-          priceLabel={priceLabel}
-          categoryName={categoryName(design, categoryNames)}
-          priority={offset + index < 4}
-        />
-      </div>
-    ));
-
   return (
-    <>
-      {lead.length > 0 ? (
-        <div className={cardGridClass}>{cards(lead, 0)}</div>
-      ) : null}
-      {film.length > 0 ? (
-        <HomeDesignFilmstrip designs={film} className="my-4" />
-      ) : null}
-      {rest.length > 0 ? (
-        <div className={`${cardGridClass} mt-3`}>
-          {cards(rest, lead.length)}
+    <div>
+      {designs.length === 0 ? (
+        <p className="rounded-2xl border border-border bg-card px-6 py-12 text-center text-sm text-muted">
+          طرحی با این فیلتر پیدا نشد.
+        </p>
+      ) : (
+        <div className={cardGridClass}>
+          {designs.map((design, index) => (
+            <CatalogDesignCard
+              key={design.id}
+              design={design}
+              variant="storefront"
+              priceLabel={priceLabel}
+              categoryName={categoryName(design, categoryNames)}
+              priority={index < 4}
+            />
+          ))}
         </div>
+      )}
+      {total > designs.length ? (
+        <div className="mt-4 text-center">
+          <BrowseLink
+            href={catalogHref}
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-gradient-to-l from-[#5145FF] to-[#6A5CFF] px-5 text-sm font-bold text-white"
+          >
+            مشاهده همهٔ طرح‌ها ({total.toLocaleString("fa-IR")})
+          </BrowseLink>
+        </div>
+      ) : designs.length > 0 ? (
+        <p className="mt-4 text-center text-sm text-muted">
+          {designs.length.toLocaleString("fa-IR")} طرح
+        </p>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -361,146 +353,29 @@ function HomeDiscoveryContent({
   categoryNames,
   priceLabel,
   total,
-  pageCount,
+  designsVisible,
+  browsing,
   featured,
   rail,
-  film,
+  feed,
 }: Props) {
   const router = useRouter();
   const searchId = useId();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [opened, setOpened] = useState<Record<string, boolean | undefined>>({});
   const [searchValue, setSearchValue] = useState(query.q);
-  const [items, setItems] = useState(designs);
-  const [hasMore, setHasMore] = useState(pageCount > 1);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [filmAfter, setFilmAfter] = useState<number | null>(null);
-  const sentinel = useRef<HTMLDivElement>(null);
-  const filtersRef = useRef<HTMLElement>(null);
-  const columnRef = useRef<HTMLDivElement>(null);
-  const loadingRef = useRef(false);
-  const hasMoreRef = useRef(pageCount > 1);
-  const nextPageRef = useRef(2);
   const colorGroup = shell.groups.find((group) => group.slug === "colors");
   const filters = filterLinksFromGroups(shell.groups);
-  const queryKey = `${query.q}|${query.sort}|${query.attrs.join(",")}`;
-
-  useLayoutEffect(() => {
-    const filters = filtersRef.current;
-    const column = columnRef.current;
-
-    if (!filters || !column || film.length === 0) return;
-
-    let frameId = 0;
-
-    const measure = () => {
-      const cards = [
-        ...column.querySelectorAll<HTMLElement>("[data-design-card]"),
-      ];
-
-      if (cards.length === 0) return;
-
-      const columns = gridColumns(cards);
-      const sidebar = filters.getClientRects().length > 0;
-
-      let next = cards.length;
-
-      if (!sidebar) {
-        next = Math.min(cards.length, columns * 2);
-      } else {
-        const filmElement =
-          column.querySelector<HTMLElement>("[data-filmstrip]");
-        const filmHeight = filmElement?.getBoundingClientRect().height ?? 0;
-        const columnTop = column.getBoundingClientRect().top;
-        const filterBottom = filters.getBoundingClientRect().bottom - columnTop;
-
-        for (let index = 0; index < cards.length; index += 1) {
-          const card = cards[index];
-
-          if (!card) continue;
-
-          const filmBefore = filmElement
-            ? (filmElement.compareDocumentPosition(card) &
-                Node.DOCUMENT_POSITION_FOLLOWING) !==
-              0
-            : false;
-
-          const bottom =
-            card.getBoundingClientRect().bottom -
-            columnTop -
-            (filmBefore ? filmHeight : 0);
-
-          if (bottom >= filterBottom) {
-            next = Math.min(
-              cards.length,
-              Math.floor(index / columns) * columns + columns,
-            );
-            break;
-          }
-        }
-      }
-
-      setFilmAfter((current) => (current === next ? current : next));
-    };
-
-    // Defer the initial measurement until after the current layout effect.
-    frameId = window.requestAnimationFrame(measure);
-
-    const observer = new ResizeObserver(measure);
-
-    observer.observe(filters);
-    observer.observe(column);
-
-    window.addEventListener("resize", measure);
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [film.length, items.length, queryKey]);
-
-  useEffect(() => {
-    const node = sentinel.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        if (!hasMoreRef.current || loadingRef.current) return;
-        const page = nextPageRef.current;
-        loadingRef.current = true;
-        setLoadingMore(true);
-        const params = new URLSearchParams();
-        if (query.q) params.set("q", query.q);
-        if (query.sort !== "featured") params.set("sort", query.sort);
-        if (query.attrs.length > 0) params.set("attr", query.attrs.join(","));
-        params.set("page", String(page));
-        fetch(`/api/catalog/designs?${params.toString()}`)
-          .then((response) => response.json())
-          .then((data: { items?: PublicDesign[]; pageCount?: number }) => {
-            const incoming = data.items ?? [];
-            setItems((current) => {
-              const seen = new Set(current.map((design) => design.id));
-              return [
-                ...current,
-                ...incoming.filter((design) => !seen.has(design.id)),
-              ];
-            });
-            const more = page < (data.pageCount ?? page);
-            nextPageRef.current = page + 1;
-            hasMoreRef.current = more;
-            setHasMore(more);
-          })
-          .finally(() => {
-            loadingRef.current = false;
-            setLoadingMore(false);
-          });
-      },
-      { rootMargin: "600px" },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [queryKey, query.q, query.sort, query.attrs, hasMore, loadingMore]);
+  const catalogHref = browseHref(
+    "/designs",
+    { q: query.q, sort: query.sort, attrs: query.attrs, page: 1 },
+    filters,
+  );
+  const sequence = browsing ? feed.filter((block) => block.id === "designs") : feed;
+  const blocks =
+    browsing && !sequence.some((block) => block.id === "designs")
+      ? [{ id: "designs" as const }, ...sequence]
+      : sequence;
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -543,7 +418,7 @@ function HomeDiscoveryContent({
 
   return (
     <section aria-label="طرح‌ها" className="space-y-4">
-      <div className="sticky top-[4.5rem] z-30 -mx-4 border-b border-border bg-[#080D18]/95 px-4 py-3 backdrop-blur-md xl:hidden">
+      <div className="sticky top-14 z-30 -mx-4 border-b border-border bg-[#080D18]/95 px-4 py-3 backdrop-blur-md xl:hidden">
         <div className="flex items-center gap-2">
           <form
             role="search"
@@ -593,92 +468,88 @@ function HomeDiscoveryContent({
             : "xl:grid-cols-[16rem_minmax(0,1fr)]",
         )}
       >
-        <div ref={columnRef} className="min-w-0 overflow-visible xl:order-2">
-          <div className="mb-4">
-            <StorefrontToolbar
-              colors={(colorGroup?.options ?? []).map((option) => ({
-                id: option.id,
-                label: option.label,
-                active: query.attrs.includes(option.id),
-                href: listingHref(
-                  query,
-                  { attrs: toggleBrowseToken(query.attrs, option.id) },
-                  filters,
-                ),
-              }))}
-              sort={query.sort}
-              onSort={changeSort}
-              searchValue={searchValue}
-              onSearchValue={setSearchValue}
-              onSearch={submitSearch}
-            />
-            {query.q || query.attrs.length > 0 || query.sort !== "featured" ? (
-              <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
-                <p className="text-xs text-muted">
-                  {total.toLocaleString("fa-IR")} طرح
-                </p>
-                {query.q ? (
-                  <BrowseLink
-                    href={listingHref(query, { q: "" }, filters)}
-                    className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-xs"
-                  >
-                    {query.q}
-                    <X className="h-3 w-3" aria-hidden />
-                    <span className="sr-only">حذف جستجو</span>
-                  </BrowseLink>
-                ) : null}
-                {query.attrs.map((id) => (
-                  <BrowseLink
-                    key={id}
-                    href={listingHref(
-                      query,
-                      { attrs: query.attrs.filter((value) => value !== id) },
-                      filters,
-                    )}
-                    className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-xs"
-                  >
-                    {optionLabel(shell, id)}
-                    <X className="h-3 w-3" aria-hidden />
-                    <span className="sr-only">حذف فیلتر</span>
-                  </BrowseLink>
-                ))}
-                <BrowseLink
-                  href="/"
-                  className="text-xs font-bold text-[#C4C0FF] hover:underline"
-                >
-                  پاک کردن همه
-                </BrowseLink>
-              </div>
-            ) : null}
-          </div>
-
-          {designs.length === 0 ? (
-            <p className="rounded-2xl border border-border bg-card px-6 py-12 text-center text-sm text-muted">
-              طرحی با این فیلتر پیدا نشد.
-            </p>
-          ) : (
-            <DesignGrid
-              designs={items}
-              film={film}
-              filmAfter={filmAfter}
-              priceLabel={priceLabel}
-              categoryNames={categoryNames}
-            />
-          )}
-
-          <div ref={sentinel} className="mt-4 text-center text-sm text-muted">
-            {loadingMore ? "در حال بارگذاری طرح‌های بیشتر..." : null}
-            {!hasMore && items.length > 0 ? (
-              <p>
-                {items.length.toLocaleString("fa-IR")} از{" "}
-                {total.toLocaleString("fa-IR")} طرح
-              </p>
-            ) : null}
+        <div className="min-w-0 overflow-visible xl:order-2">
+          <div className="space-y-8">
+            {blocks.map((block) => {
+              if (block.id === "designs") {
+                if (!designsVisible && !browsing) return null;
+                return (
+                  <div key="designs">
+                    <div className="mb-4">
+                      <StorefrontToolbar
+                        colors={(colorGroup?.options ?? []).map((option) => ({
+                          id: option.id,
+                          label: option.label,
+                          active: query.attrs.includes(option.id),
+                          href: listingHref(
+                            query,
+                            { attrs: toggleBrowseToken(query.attrs, option.id) },
+                            filters,
+                          ),
+                        }))}
+                        sort={query.sort}
+                        onSort={changeSort}
+                        searchValue={searchValue}
+                        onSearchValue={setSearchValue}
+                        onSearch={submitSearch}
+                      />
+                      {query.q || query.attrs.length > 0 || query.sort !== "featured" ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
+                          <p className="text-xs text-muted">
+                            {total.toLocaleString("fa-IR")} طرح
+                          </p>
+                          {query.q ? (
+                            <BrowseLink
+                              href={listingHref(query, { q: "" }, filters)}
+                              className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-xs"
+                            >
+                              {query.q}
+                              <X className="h-3 w-3" aria-hidden />
+                              <span className="sr-only">حذف جستجو</span>
+                            </BrowseLink>
+                          ) : null}
+                          {query.attrs.map((id) => (
+                            <BrowseLink
+                              key={id}
+                              href={listingHref(
+                                query,
+                                { attrs: query.attrs.filter((value) => value !== id) },
+                                filters,
+                              )}
+                              className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-xs"
+                            >
+                              {optionLabel(shell, id)}
+                              <X className="h-3 w-3" aria-hidden />
+                              <span className="sr-only">حذف فیلتر</span>
+                            </BrowseLink>
+                          ))}
+                          <BrowseLink
+                            href="/"
+                            className="text-xs font-bold text-[#C4C0FF] hover:underline"
+                          >
+                            پاک کردن همه
+                          </BrowseLink>
+                        </div>
+                      ) : null}
+                    </div>
+                    <DesignGrid
+                      designs={designs}
+                      priceLabel={priceLabel}
+                      categoryNames={categoryNames}
+                      total={total}
+                      catalogHref={catalogHref}
+                    />
+                  </div>
+                );
+              }
+              if (!block.content) return null;
+              return <div key={block.id}>{block.content}</div>;
+            })}
           </div>
         </div>
 
         {rail || featured ? (
-          <aside className="mt-6 space-y-4 xl:order-3 xl:mt-0">
+          <aside className={cn("hidden space-y-4 xl:order-3 xl:block", stickyRailClass)}>
             {featured ? (
               <article className="overflow-hidden rounded-2xl border border-border bg-card">
                 <Link
@@ -764,7 +635,7 @@ function HomeDiscoveryContent({
           </aside>
         ) : null}
 
-        <aside ref={filtersRef} className="hidden xl:order-1 xl:block">
+        <aside className={cn("hidden xl:order-1 xl:block", stickyRailClass)}>
           {renderFilters()}
         </aside>
       </div>
@@ -816,8 +687,8 @@ export default function HomeDiscovery(props: Props) {
     props.query.q,
     props.query.sort,
     props.query.attrs.join(","),
-    props.pageCount,
     props.designs.map((design) => design.id).join(","),
+    props.feed.map((block) => block.id).join(","),
   ].join("|");
 
   return <HomeDiscoveryContent key={queryKey} {...props} />;

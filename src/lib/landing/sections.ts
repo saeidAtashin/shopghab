@@ -37,7 +37,31 @@ export const landingSectionSchema = z.object({
     .optional(),
 });
 
+export const LANDING_BLOCK_IDS = [
+  "designs",
+  "filmstrip",
+  "categories",
+  "recent",
+  "collections",
+  "features",
+] as const;
+
+export const landingBlockIdSchema = z.enum(LANDING_BLOCK_IDS);
+
+export const landingToggleSchema = z.object({
+  visible: z.boolean(),
+});
+
+export const landingDesignsSchema = z.object({
+  visible: z.boolean(),
+  limit: z.number().int().min(4).max(48),
+});
+
 export const landingSectionsSchema = z.object({
+  order: z.array(landingBlockIdSchema).length(LANDING_BLOCK_IDS.length),
+  designs: landingDesignsSchema,
+  filmstrip: landingToggleSchema,
+  recent: landingToggleSchema,
   categories: landingSectionSchema,
   features: landingSectionSchema,
   collections: landingSectionSchema,
@@ -46,8 +70,9 @@ export const landingSectionsSchema = z.object({
 export type LandingCardStyle = z.infer<typeof landingCardStyleSchema>;
 export type LandingBannerSource = z.infer<typeof landingBannerSourceSchema>;
 export type LandingSectionSetting = z.infer<typeof landingSectionSchema>;
+export type LandingBlockId = z.infer<typeof landingBlockIdSchema>;
 export type LandingSections = z.infer<typeof landingSectionsSchema>;
-export type LandingSectionKey = keyof LandingSections;
+export type LandingSectionKey = "categories" | "features" | "collections";
 
 export const LANDING_CARD_STYLES: { id: LandingCardStyle; label: string }[] = [
   { id: "glass", label: "شیشه‌ای" },
@@ -74,20 +99,84 @@ export const LANDING_SECTION_COPY: Record<
   },
 };
 
+export const DEFAULT_LANDING_ORDER: LandingBlockId[] = [...LANDING_BLOCK_IDS];
+
 export const DEFAULT_LANDING_SECTIONS: LandingSections = {
+  order: DEFAULT_LANDING_ORDER,
+  designs: { visible: true, limit: 20 },
+  filmstrip: { visible: true },
+  recent: { visible: true },
   categories: { visible: true, style: "bento" },
   features: { visible: true, style: "glass" },
   collections: { visible: true, style: "ticket" },
 };
+
+const BLOCK_LABELS: Record<LandingBlockId, string> = {
+  designs: "طرح‌ها",
+  filmstrip: "کاروسل قاب",
+  categories: "دسته‌های منتخب",
+  recent: "قبلاً مشاهده‌شده",
+  collections: "کالکشن‌ها",
+  features: "ویژگی‌ها",
+};
+
+export function landingBlockLabel(id: LandingBlockId): string {
+  return BLOCK_LABELS[id];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+export function normalizeLandingOrder(value: unknown): LandingBlockId[] {
+  const seen = new Set<LandingBlockId>();
+  const order: LandingBlockId[] = [];
+  const source = Array.isArray(value) ? value : DEFAULT_LANDING_ORDER;
+  for (const item of source) {
+    const parsed = landingBlockIdSchema.safeParse(item);
+    if (!parsed.success || seen.has(parsed.data)) continue;
+    seen.add(parsed.data);
+    order.push(parsed.data);
+  }
+  for (const id of DEFAULT_LANDING_ORDER) {
+    if (!seen.has(id)) order.push(id);
+  }
+  return order;
+}
+
+export function normalizeLandingDesigns(value: unknown): LandingSections["designs"] {
+  const record = isRecord(value) ? value : {};
+  const limit = record.limit;
+  const clamped =
+    typeof limit === "number" && Number.isInteger(limit) ? Math.min(48, Math.max(4, limit)) : 20;
+  return {
+    visible: typeof record.visible === "boolean" ? record.visible : true,
+    limit: clamped,
+  };
+}
+
+function normalizeToggle(value: unknown, fallback: boolean): { visible: boolean } {
+  if (isRecord(value) && typeof value.visible === "boolean") return { visible: value.visible };
+  return { visible: fallback };
+}
 
 export function defaultBannerSource(section: LandingSectionKey): LandingBannerSource {
   return section === "categories" ? "original" : "mockup";
 }
 
 export function parseLandingSections(value: unknown): LandingSections {
-  const parsed = landingSectionsSchema.safeParse(value);
+  const record = isRecord(value) ? value : {};
+  const parsed = landingSectionsSchema.safeParse({
+    ...DEFAULT_LANDING_SECTIONS,
+    ...record,
+    order: normalizeLandingOrder(record.order),
+    designs: normalizeLandingDesigns(record.designs),
+    filmstrip: normalizeToggle(record.filmstrip, true),
+    recent: normalizeToggle(record.recent, true),
+  });
   if (!parsed.success) return structuredClone(DEFAULT_LANDING_SECTIONS);
-  for (const section of Object.values(parsed.data)) {
+  for (const key of ["categories", "features", "collections"] as const) {
+    const section = parsed.data[key];
     if (!section.banners) delete section.banners;
     if (!section.bannerSources) delete section.bannerSources;
   }

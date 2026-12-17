@@ -1,4 +1,15 @@
 {
+  "order": ["designs", "filmstrip", "categories", "recent", "collections", "features"],
+  "designs": {
+    "visible": true,
+    "limit": 20
+  },
+  "filmstrip": {
+    "visible": true
+  },
+  "recent": {
+    "visible": true
+  },
   "categories": {
     "visible": true,
     "style": "bento"

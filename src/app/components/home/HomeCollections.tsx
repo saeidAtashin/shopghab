@@ -26,7 +26,7 @@ export default function HomeCollections({ cards }: Props) {
   if (cards.length === 0) return null;
 
   return (
-    <section aria-label="کالکشن‌های پیشنهادی" className="hidden pt-2 xl:block">
+    <section aria-label="کالکشن‌های پیشنهادی" className="pt-2">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-lg font-black text-foreground">کالکشن‌های پیشنهادی</h2>
         <div className="flex items-center gap-2">

@@ -14,7 +14,7 @@ export default function AdminLandingPage() {
   return (
     <AdminShell
       title="لندینگ"
-      description="انتخاب بخش‌ها، استایل کارت، و تصویر بنر هر کارت انتخاب‌شده."
+      description="ترتیب فید صفحهٔ اصلی، تعداد طرح‌ها، و تصویر بنر کارت‌های انتخاب‌شده."
     >
       <LandingSectionsForm initial={settings} items={items} choices={landingBannerChoices(catalog)} />
     </AdminShell>

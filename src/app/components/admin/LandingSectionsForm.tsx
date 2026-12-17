@@ -8,10 +8,12 @@ import TaxonomyCards from "@/app/components/home/taxonomy/TaxonomyCards";
 import { designedAssetUrl } from "@/lib/designed-assets";
 import {
   defaultBannerSource,
+  landingBlockLabel,
   LANDING_CARD_STYLES,
   LANDING_SECTION_COPY,
   selectLandingItems,
   type LandingBannerSource,
+  type LandingBlockId,
   type LandingSectionKey,
   type LandingSectionSetting,
   type LandingSections,
@@ -89,6 +91,27 @@ export default function LandingSectionsForm({
     }
   }
 
+  function moveBlock(index: number, delta: number) {
+    setDraft((current) => {
+      const next = [...current.order];
+      const target = index + delta;
+      if (target < 0 || target >= next.length) return current;
+      const [item] = next.splice(index, 1);
+      if (!item) return current;
+      next.splice(target, 0, item);
+      return { ...current, order: next };
+    });
+  }
+
+  function setBlockVisible(id: LandingBlockId, visible: boolean) {
+    setDraft((current) => {
+      if (id === "designs") return { ...current, designs: { ...current.designs, visible } };
+      if (id === "filmstrip") return { ...current, filmstrip: { visible } };
+      if (id === "recent") return { ...current, recent: { visible } };
+      return { ...current, [id]: { ...current[id], visible } };
+    });
+  }
+
   function toggleItem(key: LandingSectionKey, id: string, checked: boolean) {
     setDraft((current) => {
       const base = chosenIds(current[key], items[key]);
@@ -124,6 +147,69 @@ export default function LandingSectionsForm({
 
   return (
     <form onSubmit={save} className="space-y-8">
+      <section className="rounded-3xl border border-border bg-card/40 p-5">
+        <h2 className="text-xl font-black text-foreground">ترتیب فید</h2>
+        <p className="mt-1 text-sm text-muted">
+          صفحهٔ اصلی بعد از هیرو همین بلوک‌ها را به این ترتیب نشان می‌دهد و اسکرول بی‌پایان ندارد.
+        </p>
+        <ol className="mt-4 space-y-2">
+          {draft.order.map((id, index) => (
+            <li
+              key={id}
+              className="flex flex-wrap items-center gap-3 rounded-2xl border border-border px-3 py-2"
+            >
+              <span className="w-6 text-sm text-muted">{(index + 1).toLocaleString("fa-IR")}</span>
+              <span className="min-w-32 flex-1 text-sm font-bold text-foreground">{landingBlockLabel(id)}</span>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={draft[id].visible}
+                  onChange={(event) => setBlockVisible(id, event.target.checked)}
+                  className="size-4 accent-cyan-400"
+                />
+                نمایش
+              </label>
+              {id === "designs" ? (
+                <label className="flex items-center gap-2 text-sm text-muted">
+                  تعداد
+                  <input
+                    type="number"
+                    min={4}
+                    max={48}
+                    value={draft.designs.limit}
+                    onChange={(event) => {
+                      const parsed = Number.parseInt(event.target.value, 10);
+                      if (!Number.isInteger(parsed)) return;
+                      const limit = Math.min(48, Math.max(4, parsed));
+                      setDraft((current) => ({
+                        ...current,
+                        designs: { ...current.designs, limit },
+                      }));
+                    }}
+                    className="w-20 rounded-xl border border-border bg-input-bg px-2 py-1 text-foreground outline-none focus:border-cyan-500"
+                  />
+                </label>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => moveBlock(index, -1)}
+                disabled={index === 0}
+                className="rounded-xl border border-border px-3 py-1 text-xs font-bold disabled:opacity-40"
+              >
+                بالاتر
+              </button>
+              <button
+                type="button"
+                onClick={() => moveBlock(index, 1)}
+                disabled={index === draft.order.length - 1}
+                className="rounded-xl border border-border px-3 py-1 text-xs font-bold disabled:opacity-40"
+              >
+                پایین‌تر
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
       {KEYS.map((key) => {
         const copy = LANDING_SECTION_COPY[key];
         const section = draft[key];

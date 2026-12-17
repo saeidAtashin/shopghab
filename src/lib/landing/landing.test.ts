@@ -115,6 +115,40 @@ test("landing section defaults survive invalid files", () => {
   assert.equal(dropped.features.banners, undefined);
 });
 
+test("legacy landing files gain a finite ordered feed", () => {
+  const legacy = parseLandingSections({
+    categories: { visible: true, style: "bento" },
+    features: { visible: false, style: "glass" },
+    collections: { visible: false, style: "ticket" },
+  });
+  assert.deepEqual(legacy.order, [
+    "designs",
+    "filmstrip",
+    "categories",
+    "recent",
+    "collections",
+    "features",
+  ]);
+  assert.deepEqual(legacy.designs, { visible: true, limit: 20 });
+  assert.equal(legacy.filmstrip.visible, true);
+  assert.equal(legacy.recent.visible, true);
+  assert.equal(legacy.features.visible, false);
+
+  const reordered = parseLandingSections({
+    ...DEFAULT_LANDING_SECTIONS,
+    order: ["recent", "designs", "designs", "nope"],
+    designs: { visible: false, limit: 99 },
+    filmstrip: { visible: false },
+  });
+  assert.equal(reordered.designs.visible, false);
+  assert.equal(reordered.designs.limit, 48);
+  assert.equal(reordered.filmstrip.visible, false);
+  assert.equal(reordered.order[0], "recent");
+  assert.equal(reordered.order[1], "designs");
+  assert.equal(reordered.order.length, 6);
+  assert.equal(new Set(reordered.order).size, 6);
+});
+
 test("landing item selection keeps order and drops unknown ids", () => {
   const items = [
     { id: "red", title: "قرمز" },
