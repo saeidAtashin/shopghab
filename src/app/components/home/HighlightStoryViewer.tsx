@@ -7,6 +7,8 @@ import { createPortal } from "react-dom";
 import type { PublicHighlight } from "@/lib/highlights/links";
 import { lockPageScroll } from "@/lib/scroll-lock";
 
+import HighlightCover from "./HighlightCover";
+
 type Props = {
   items: PublicHighlight[];
   index: number;
@@ -197,7 +199,7 @@ export default function HighlightStoryViewer({ items, index, slide, origin, onCh
           </div>
           <div className="pointer-events-auto flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              <img src={highlight.coverSrc} alt="" className="size-8 rounded-full object-cover" />
+              <HighlightCover src={highlight.coverSrc} shape={highlight.shape} size="avatar" />
               <p className="truncate text-sm font-bold">{highlight.title}</p>
             </div>
             <button

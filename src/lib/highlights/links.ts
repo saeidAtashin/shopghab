@@ -3,7 +3,7 @@ import { z } from "zod";
 import { PHONE_BRANDS } from "@/lib/cases/brands.static";
 import type { DesignCatalog } from "@/lib/catalog/schema";
 
-import type { HighlightDocument, HighlightLink, HighlightSlide } from "./schema";
+import type { HighlightDocument, HighlightLink, HighlightShape, HighlightSlide } from "./schema";
 
 export type HighlightLinkCatalog = {
   designs: { id: string; slug: string; status: string; title?: string }[];
@@ -36,6 +36,7 @@ export type PublicHighlight = {
   id: string;
   title: string;
   coverSrc: string;
+  shape: HighlightShape;
   slides: PublicHighlightSlide[];
 };
 
@@ -185,6 +186,7 @@ export function toPublicHighlights(
       id: highlight.id,
       title: highlight.title,
       coverSrc: highlight.coverSrc,
+      shape: highlight.shape,
       slides,
     });
   }

@@ -25,6 +25,7 @@ function doc(link: HighlightDocument["highlights"][number]["slides"][number]["li
         id: "hl_aabbccddeeff",
         title: "جدید",
         coverSrc: "/highlights/cover.webp",
+        shape: "circle",
         enabled: true,
         slides: [
           {
@@ -38,6 +39,28 @@ function doc(link: HighlightDocument["highlights"][number]["slides"][number]["li
     ],
   };
 }
+
+test("missing or invalid highlight shape stays a circle without dropping the file", () => {
+  const base = {
+    id: "hl_aabbccddeeff",
+    title: "قدیمی",
+    coverSrc: "/highlights/cover.webp",
+    enabled: true,
+    slides: [{ id: "sl_aabbccddeeff", kind: "image" as const, src: "/highlights/slide.webp", link: { type: "none" as const } }],
+  };
+  const parsed = parseHighlights({
+    highlights: [base, { ...base, id: "hl_112233445566", shape: "star" }, { ...base, id: "hl_223344556677", shape: "diamond" }],
+  });
+  assert.deepEqual(
+    parsed.highlights.map((item) => item.shape),
+    ["circle", "circle", "diamond"],
+  );
+  const visible = toPublicHighlights(parsed, catalog, () => true);
+  assert.deepEqual(
+    visible.map((item) => item.shape),
+    ["circle", "circle", "diamond"],
+  );
+});
 
 test("highlight defaults survive invalid files", () => {
   assert.deepEqual(parseHighlights(undefined), { highlights: [] });
@@ -75,6 +98,7 @@ test("public highlights drop missing files and hide unpublished design links", (
         id: "hl_aabbccddeeff",
         title: "فروش",
         coverSrc: "/highlights/cover.webp",
+        shape: "circle",
         enabled: true,
         slides: [
           { id: "sl_111111111111", kind: "image", src: "/highlights/missing.webp", link: { type: "none" } },
@@ -97,6 +121,7 @@ test("public highlights drop missing files and hide unpublished design links", (
         id: "hl_ffffffffffff",
         title: "خاموش",
         coverSrc: "/highlights/cover.webp",
+        shape: "circle",
         enabled: false,
         slides: [
           { id: "sl_444444444444", kind: "image", src: "/highlights/slide.webp", link: { type: "none" } },
@@ -106,6 +131,7 @@ test("public highlights drop missing files and hide unpublished design links", (
         id: "hl_eeeeeeeeeeee",
         title: "بی‌فایل",
         coverSrc: "/highlights/gone.webp",
+        shape: "circle",
         enabled: true,
         slides: [
           { id: "sl_555555555555", kind: "image", src: "/highlights/slide.webp", link: { type: "none" } },
@@ -116,6 +142,7 @@ test("public highlights drop missing files and hide unpublished design links", (
 
   const visible = toPublicHighlights(source, catalog, (path) => files.has(path));
   assert.equal(visible.length, 1);
+  assert.equal(visible[0]?.shape, "circle");
   assert.deepEqual(
     visible[0]?.slides.map((slide) => ({ id: slide.id, href: slide.href, ctaLabel: slide.ctaLabel })),
     [

@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { PublicHighlight } from "@/lib/highlights/links";
+import { cn } from "@/lib/utils";
+
+import HighlightCover from "./HighlightCover";
 
 import HighlightStoryViewer from "./HighlightStoryViewer";
 
@@ -57,7 +60,11 @@ export default function HomeHighlights({ items }: { items: PublicHighlight[] }) 
         className="flex gap-5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {items.map((item, index) => (
-          <div key={item.id} className="w-[4.75rem] shrink-0 snap-center" style={{ perspective: "320px" }}>
+          <div
+            key={item.id}
+            className={cn("shrink-0 snap-center", item.shape === "oval" ? "w-[5.6rem]" : "w-[4.75rem]")}
+            style={{ perspective: "320px" }}
+          >
             <button
               type="button"
               data-highlight=""
@@ -74,11 +81,7 @@ export default function HomeHighlights({ items }: { items: PublicHighlight[] }) 
                 });
               }}
             >
-              <span className="grid size-[4.5rem] place-items-center rounded-full bg-[conic-gradient(from_180deg,#f9ce34,#ee2a7b,#6228d7,#f9ce34)] p-[3px] shadow-[0_18px_30px_-18px_rgba(98,40,215,0.95)]">
-                <span className="block size-full overflow-hidden rounded-full bg-[#080D18] p-[2px]">
-                  <img src={item.coverSrc} alt="" className="size-full rounded-full object-cover" />
-                </span>
-              </span>
+              <HighlightCover src={item.coverSrc} shape={item.shape} />
               <span className="line-clamp-2 w-full text-xs font-semibold leading-5 text-foreground">{item.title}</span>
             </button>
           </div>

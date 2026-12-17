@@ -12,6 +12,13 @@ const videoSrcSchema = z
 const durationSchema = z.number().int().min(1000).max(15000);
 const ctaLabelSchema = z.string().trim().max(40);
 
+export const highlightShapeSchema = z.enum(["circle", "oval", "triangle", "diamond", "hexagon", "squircle"]);
+
+const highlightShapeField = z.preprocess(
+  (value) => (highlightShapeSchema.safeParse(value).success ? value : undefined),
+  highlightShapeSchema.optional().default("circle"),
+);
+
 export const highlightLinkSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("none") }).strict(),
   z
@@ -56,6 +63,7 @@ export const highlightSchema = z
     id: highlightIdSchema,
     title: z.string().trim().min(1, "عنوان الزامی است").max(24, "عنوان حداکثر ۲۴ نویسه است"),
     coverSrc: webpSrcSchema,
+    shape: highlightShapeField,
     enabled: z.boolean(),
     slides: z.array(highlightSlideSchema).max(10, "هر هایلایت حداکثر ۱۰ اسلاید دارد"),
   })
@@ -67,10 +75,20 @@ export const highlightsDocumentSchema = z
   })
   .strict();
 
+export type HighlightShape = z.infer<typeof highlightShapeSchema>;
 export type HighlightLink = z.infer<typeof highlightLinkSchema>;
 export type HighlightSlide = z.infer<typeof highlightSlideSchema>;
 export type Highlight = z.infer<typeof highlightSchema>;
 export type HighlightDocument = z.infer<typeof highlightsDocumentSchema>;
+
+export const HIGHLIGHT_SHAPES: { id: HighlightShape; label: string }[] = [
+  { id: "circle", label: "دایره" },
+  { id: "oval", label: "بیضی" },
+  { id: "triangle", label: "مثلث" },
+  { id: "diamond", label: "لوزی" },
+  { id: "hexagon", label: "شش‌ضلعی" },
+  { id: "squircle", label: "مربع نرم" },
+];
 
 export const EMPTY_HIGHLIGHTS: HighlightDocument = { highlights: [] };
 

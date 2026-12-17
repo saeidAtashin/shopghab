@@ -3,10 +3,12 @@
 import { useRef, useState, type FormEvent } from "react";
 
 import { adminJson } from "@/app/components/admin/AdminShell";
+import HighlightCover from "@/app/components/home/HighlightCover";
 import type { HighlightAdminChoices } from "@/lib/highlights/links";
 import {
   createHighlightId,
   createSlideId,
+  HIGHLIGHT_SHAPES,
   type Highlight,
   type HighlightDocument,
   type HighlightLink,
@@ -62,7 +64,7 @@ export default function HighlightsForm({
       setDraft((current) => ({
         highlights: [
           ...current.highlights,
-          { id: createHighlightId(), title: "هایلایت", coverSrc, enabled: true, slides: [] },
+          { id: createHighlightId(), title: "هایلایت", coverSrc, shape: "circle", enabled: true, slides: [] },
         ],
       }));
     } catch (reason) {
@@ -169,7 +171,7 @@ export default function HighlightsForm({
           {draft.highlights.map((highlight, index) => (
             <li key={highlight.id} className="rounded-3xl border border-border bg-white/[0.03] p-4">
               <div className="flex flex-wrap items-start gap-4">
-                <img src={highlight.coverSrc} alt="" className="size-20 rounded-full object-cover" />
+                <HighlightCover src={highlight.coverSrc} shape={highlight.shape} size="admin" />
                 <div className="min-w-0 flex-1 space-y-3">
                   <label className="block text-sm">
                     <span className="mb-1 block text-muted">عنوان</span>
@@ -179,6 +181,22 @@ export default function HighlightsForm({
                       onChange={(event) => updateHighlight(highlight.id, { title: event.target.value })}
                       className="w-full rounded-2xl border border-border bg-transparent px-3 py-2"
                     />
+                  </label>
+                  <label className="block text-sm">
+                    <span className="mb-1 block text-muted">شکل</span>
+                    <select
+                      value={highlight.shape}
+                      onChange={(event) =>
+                        updateHighlight(highlight.id, { shape: event.target.value as Highlight["shape"] })
+                      }
+                      className="w-full rounded-2xl border border-border bg-[#050816] px-3 py-2"
+                    >
+                      {HIGHLIGHT_SHAPES.map((shape) => (
+                        <option key={shape.id} value={shape.id}>
+                          {shape.label}
+                        </option>
+                      ))}
+                    </select>
                   </label>
                   <label className="flex items-center gap-2 text-sm">
                     <input
