@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from "@/lib/api-client";
+import { cartLineLookupSlugs, findProductTypeIdBySlug } from "./product-type";
 import type { CartLineItem } from "./types";
 
 const GUEST_UID_KEY = "shop-guest-uid";
@@ -6,6 +7,7 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const MISSING_SERVER_CART_MESSAGE = "سبد خرید پیدا نشد.";
+export const PRODUCT_NOT_IN_CATALOG_MESSAGE = "این کالا در سیستم فروش ثبت نشده است.";
 
 function createGuestUid(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -90,17 +92,38 @@ export async function addServerCartItem(
   });
 }
 
+async function resolveLineProductType(
+  line: CartLineItem,
+  cache: Map<string, number | null>,
+): Promise<number> {
+  const existing = cartLineProductTypeId(line);
+  if (existing !== null) return existing;
+
+  for (const slug of cartLineLookupSlugs(line)) {
+    let id = cache.get(slug);
+    if (id === undefined) {
+      id = await findProductTypeIdBySlug(slug);
+      cache.set(slug, id);
+    }
+    if (id !== null) return id;
+  }
+
+  throw new Error(PRODUCT_NOT_IN_CATALOG_MESSAGE);
+}
+
 export async function ensureServerCart(lines: CartLineItem[]): Promise<void> {
   const guestUid = getGuestUid();
   const existing = await fetchServerCart(guestUid);
   if (existing && existing.length > 0) return;
 
-  const productTypes = lines.flatMap((line) => {
-    const productType = cartLineProductTypeId(line);
-    return productType === null ? [] : [productType];
-  });
-  if (productTypes.length === 0) {
+  if (lines.length === 0) {
     throw new Error(MISSING_SERVER_CART_MESSAGE);
+  }
+
+  const productTypes: number[] = [];
+  const slugCache = new Map<string, number | null>();
+  for (const line of lines) {
+    productTypes.push(await resolveLineProductType(line, slugCache));
   }
 
   for (const productType of productTypes) {

@@ -706,16 +706,15 @@ export default function CheckoutPageClient() {
   async function processPayment() {
     setLoading(true);
 
+    const gateway =
+      paymentMethod === "torobpay"
+        ? "torobpay"
+        : paymentMethod === "digipay"
+          ? "digipay"
+          : "zarinpal";
     const onlineMethodId = isCardToCard
       ? null
-      : listedPaymentMethodId(
-          listedMethods,
-          paymentMethod === "torobpay"
-            ? "torobpay"
-            : paymentMethod === "digipay"
-              ? "digipay"
-              : "zarinpal",
-        );
+      : listedPaymentMethodId(await listPaymentMethods(), gateway);
     if (!isCardToCard && onlineMethodId === null) {
       throw new Error("این روش پرداخت الان در دسترس نیست.");
     }

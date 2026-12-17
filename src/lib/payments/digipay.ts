@@ -10,7 +10,7 @@ export type ListedPaymentMethod = {
 
 const METHOD_CODES: Record<"zarinpal" | "torobpay" | "digipay", string[]> = {
   zarinpal: ["zarinpal"],
-  torobpay: ["torobpay", "torob"],
+  torobpay: ["torobpay", "torob", "torob_pay", "torob-pay"],
   digipay: ["digipay"],
 };
 
@@ -43,10 +43,14 @@ function readText(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value : undefined;
 }
 
+function methodCode(record: Record<string, unknown>): string | undefined {
+  return readText(record.code)?.trim() || readText(record.slug)?.trim();
+}
+
 function asListedMethod(value: unknown): ListedPaymentMethod | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
-  const code = readText(record.code)?.trim();
+  const code = methodCode(record);
   const id = readMethodId(record.id);
   if (!code || id === undefined) return null;
   return {
@@ -65,7 +69,7 @@ function listedMethods(value: unknown): ListedPaymentMethod[] {
   });
 }
 
-function readPaymentMethods(payload: unknown): ListedPaymentMethod[] {
+export function parseListedPaymentMethods(payload: unknown): ListedPaymentMethod[] {
   if (Array.isArray(payload)) return listedMethods(payload);
   if (!payload || typeof payload !== "object") return [];
   const record = payload as Record<string, unknown>;
@@ -88,7 +92,7 @@ export async function listPaymentMethods(
 
   try {
     const result = await apiRequest<unknown>("/order/payment-methods", { signal });
-    return readPaymentMethods(result);
+    return parseListedPaymentMethods(result);
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
     return [];
