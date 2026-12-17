@@ -269,7 +269,7 @@ if [ ! -f "$APP_DIR/.env" ]; then
 fi
 
 archive="$(mktemp)"
-curl -fL "$RELEASE_BASE/shopghab-next.tgz" -o "$archive"
+curl -fL --retry 5 --retry-all-errors --retry-delay 5 -C - "$RELEASE_BASE/shopghab-next.tgz" -o "$archive"
 rm -rf "$APP_DIR/.next"
 tar -xzf "$archive" -C "$APP_DIR"
 rm -f "$archive"
