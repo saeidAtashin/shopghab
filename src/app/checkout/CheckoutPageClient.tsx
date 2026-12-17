@@ -97,22 +97,6 @@ type FieldErrors = {
 
 type CheckoutField = "name" | "phone" | "address" | "province" | "city" | "postalCode";
 
-type FuturePaymentMethod = {
-  id: "snappay";
-  title: string;
-  description: string;
-  logo: string;
-};
-
-const FUTURE_PAYMENT_METHODS: FuturePaymentMethod[] = [
-  {
-    id: "snappay",
-    title: "اسنپ‌پی",
-    description: "پرداخت در چهار قسط",
-    logo: "S",
-  },
-];
-
 type PaymentOption = {
   id: PaymentMethod;
   title: string;
@@ -314,26 +298,6 @@ function FormField({
       {children}
 
       <FieldError>{error}</FieldError>
-    </div>
-  );
-}
-
-function FuturePaymentOption({ method }: { method: FuturePaymentMethod }) {
-  return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-background/40 p-3 opacity-60">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-sm font-black text-muted">
-        {method.logo}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-foreground">{method.title}</p>
-
-        <p className="mt-1 text-xs text-muted">{method.description}</p>
-      </div>
-
-      <span className="shrink-0 rounded-full bg-muted/10 px-2.5 py-1 text-[10px] font-medium text-muted">
-        به‌زودی
-      </span>
     </div>
   );
 }
@@ -1288,26 +1252,6 @@ export default function CheckoutPageClient() {
                     </label>
                   );
                 })}
-              </div>
-
-              {/* Future Gateways */}
-
-              <div className="mt-6 border-t border-border pt-5">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <p className="text-xs font-bold text-muted">
-                    درگاه‌های پرداخت اعتباری
-                  </p>
-
-                  <span className="text-[10px] text-muted">
-                    در حال آماده‌سازی
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {FUTURE_PAYMENT_METHODS.map((method) => (
-                    <FuturePaymentOption key={method.id} method={method} />
-                  ))}
-                </div>
               </div>
 
               {/* Card to Card Details */}
