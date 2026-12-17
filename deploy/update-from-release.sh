@@ -91,6 +91,9 @@ snapshot_runtime_data() {
   if [ -f "$source_dir/data/landing-sections.json" ]; then
     cp "$source_dir/data/landing-sections.json" "$RUNTIME/landing-sections.json"
   fi
+  if [ -f "$source_dir/data/highlights.json" ]; then
+    cp "$source_dir/data/highlights.json" "$RUNTIME/highlights.json"
+  fi
   if [ -f "$source_dir/data/shop-activity.json" ]; then
     cp "$source_dir/data/shop-activity.json" "$RUNTIME/shop-activity.json"
   fi
@@ -105,6 +108,10 @@ snapshot_runtime_data() {
   if [ -d "$source_dir/public/designed/edits" ]; then
     mkdir -p "$RUNTIME/edits"
     cp -a "$source_dir/public/designed/edits/." "$RUNTIME/edits/"
+  fi
+  if [ -d "$source_dir/public/highlights" ]; then
+    mkdir -p "$RUNTIME/highlights-media"
+    cp -a "$source_dir/public/highlights/." "$RUNTIME/highlights-media/"
   fi
 }
 
@@ -132,6 +139,10 @@ restore_cached_runtime() {
   if [ -f "$RUNTIME/landing-sections.json" ]; then
     cp "$RUNTIME/landing-sections.json" "$dest_dir/data/landing-sections.json"
   fi
+  if [ -f "$RUNTIME/highlights.json" ]; then
+    cp "$RUNTIME/highlights.json" "$dest_dir/data/highlights.json"
+  fi
+  restore_server_highlights "$dest_dir"
   if [ -f "$RUNTIME/shop-activity.json" ]; then
     cp "$RUNTIME/shop-activity.json" "$dest_dir/data/shop-activity.json"
   fi
@@ -165,12 +176,25 @@ restore_server_edits() {
   cp -a "$RUNTIME/edits/." "$dest_dir/public/designed/edits/"
 }
 
+restore_server_highlights() {
+  local dest_dir="$1"
+  if [ ! -d "$RUNTIME/highlights-media" ]; then
+    return 0
+  fi
+  # Highlight uploads are not in git. A fresh clone would drop them.
+  mkdir -p "$dest_dir/public/highlights"
+  cp -a "$RUNTIME/highlights-media/." "$dest_dir/public/highlights/"
+}
+
 restore_runtime_files() {
   local dest_dir="$1"
   mkdir -p "$dest_dir/data"
-  # Landing is tracked, so git reset replaces it. Put the live file back.
+  # Landing and highlights are tracked, so git reset replaces them. Put the live files back.
   if [ -f "$RUNTIME/landing-sections.json" ]; then
     cp "$RUNTIME/landing-sections.json" "$dest_dir/data/landing-sections.json"
+  fi
+  if [ -f "$RUNTIME/highlights.json" ]; then
+    cp "$RUNTIME/highlights.json" "$dest_dir/data/highlights.json"
   fi
   # Customers, orders, and receipts are not in git. A reset leaves them in
   # place; a fresh clone does not. Copy the snapshot only when the update
@@ -230,6 +254,7 @@ fi
 restore_runtime_files "$APP_DIR"
 restore_server_mockups "$APP_DIR"
 restore_server_edits "$APP_DIR"
+restore_server_highlights "$APP_DIR"
 ensure_prepared_templates
 merge_live_catalog "$APP_DIR"
 mkdir -p "$APP_DIR/mockup-templates/prepared" "$APP_DIR/public/designed/mockups" "$APP_DIR/public/designed/edits"

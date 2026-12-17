@@ -6,6 +6,7 @@ import HomeCollections from "@/app/components/home/HomeCollections";
 import HomeDesignFilmstrip, { type FilmDesign } from "@/app/components/home/HomeDesignFilmstrip";
 import HomeDiscovery from "@/app/components/home/HomeDiscovery";
 import HomeHero from "@/app/components/home/hero/HomeHero";
+import HomeHighlights from "@/app/components/home/HomeHighlights";
 import NavSearch from "@/app/components/layout/nav/NavSearch";
 import { caseQuote } from "@/lib/cases/brands.static";
 import {
@@ -17,6 +18,8 @@ import {
 import type { DesignCatalog } from "@/lib/catalog/schema";
 import { readCatalog } from "@/lib/catalog/store";
 import { selectLandingItems } from "@/lib/landing/sections";
+import { highlightFileExists, readHighlights } from "@/lib/highlights/store";
+import { highlightLinkCatalog, toPublicHighlights } from "@/lib/highlights/links";
 import { readLandingSections } from "@/lib/landing/store";
 import { landingTaxonomy, type TaxonomyCard } from "@/lib/landing/taxonomy";
 import { formatToman } from "@/lib/shop/format";
@@ -157,6 +160,9 @@ export default function HomeCasePage({ searchParams }: { searchParams: SearchPar
       className="home-storefront min-h-screen overflow-x-clip pb-16 pt-16 outline-none xl:px-6 xl:pt-24">
       <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-4">
         <NavSearch placeholder="جستجو در طرح‌ها..." className="mx-4 xl:mx-0 xl:hidden" />
+        <HomeHighlights
+          items={toPublicHighlights(readHighlights(), highlightLinkCatalog(catalog), highlightFileExists)}
+        />
         <div className="relative flex flex-col gap-4 xl:block">
           <HomeHero className={categoryItems.length > 0 ? "xl:ms-[calc(28rem+1rem)]" : undefined} />
           {categoryItems.length > 0 ? (

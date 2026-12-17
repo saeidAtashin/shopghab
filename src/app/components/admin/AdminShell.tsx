@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/admin/attributes", label: "ویژگی‌ها" },
   { href: "/admin/collections", label: "کالکشن‌ها" },
   { href: "/admin/landing", label: "لندینگ" },
+  { href: "/admin/highlights", label: "هایلایت‌ها" },
 ];
 
 export function AdminNav() {
