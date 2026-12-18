@@ -39,6 +39,22 @@ function readItemList(value: unknown): unknown[] | null {
   return Array.isArray(value) ? value : null;
 }
 
+function readPositiveInt(value: unknown): number | null {
+  const raw = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  if (!Number.isSafeInteger(raw) || raw <= 0) return null;
+  return raw;
+}
+
+export function readDraftOrderId(payload: unknown): number | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  const record = payload as Record<string, unknown>;
+  const data =
+    record.data && typeof record.data === "object" && !Array.isArray(record.data)
+      ? (record.data as Record<string, unknown>)
+      : null;
+  return readPositiveInt(data?.id) ?? readPositiveInt(record.id);
+}
+
 function readCartItems(payload: unknown): unknown[] {
   if (Array.isArray(payload)) return payload;
   if (!payload || typeof payload !== "object") return [];
@@ -69,12 +85,20 @@ function readCartItems(payload: unknown): unknown[] {
   return [];
 }
 
-export async function fetchServerCart(guestUid: string): Promise<unknown[] | null> {
+type ServerCartSnapshot = {
+  orderId: number | null;
+  items: unknown[];
+};
+
+export async function fetchServerCart(guestUid: string): Promise<ServerCartSnapshot | null> {
   try {
     const result = await apiRequest<unknown>(
       `/order/cart?guest_uid=${encodeURIComponent(guestUid)}`,
     );
-    return readCartItems(result);
+    return {
+      orderId: readDraftOrderId(result),
+      items: readCartItems(result),
+    };
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
@@ -111,10 +135,17 @@ async function resolveLineProductType(
   throw new Error(PRODUCT_NOT_IN_CATALOG_MESSAGE);
 }
 
-export async function ensureServerCart(lines: CartLineItem[]): Promise<void> {
+function snapshotOrderId(cart: ServerCartSnapshot | null): number {
+  if (!cart || cart.items.length === 0 || cart.orderId === null) {
+    throw new Error(MISSING_SERVER_CART_MESSAGE);
+  }
+  return cart.orderId;
+}
+
+export async function ensureServerCart(lines: CartLineItem[]): Promise<number> {
   const guestUid = getGuestUid();
   const existing = await fetchServerCart(guestUid);
-  if (existing && existing.length > 0) return;
+  if (existing && existing.items.length > 0) return snapshotOrderId(existing);
 
   if (lines.length === 0) {
     throw new Error(MISSING_SERVER_CART_MESSAGE);
@@ -130,8 +161,5 @@ export async function ensureServerCart(lines: CartLineItem[]): Promise<void> {
     await addServerCartItem(productType, guestUid);
   }
 
-  const created = await fetchServerCart(guestUid);
-  if (!created || created.length === 0) {
-    throw new Error(MISSING_SERVER_CART_MESSAGE);
-  }
+  return snapshotOrderId(await fetchServerCart(guestUid));
 }

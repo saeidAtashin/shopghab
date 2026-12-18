@@ -47,6 +47,7 @@ export type ShopOrderResponse = {
   orderId: string;
   orderCode: string;
   amount: number;
+  paymentUrl?: string;
 };
 
 export function getCartItemKey(item: CartLineItem): string {

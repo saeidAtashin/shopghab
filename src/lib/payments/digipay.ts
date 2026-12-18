@@ -114,14 +114,13 @@ function readableGatewayError(error: unknown, fallback: string): Error {
 
 export async function requestDigiPayPayment(
   orderId: number,
-  paymentMethodId: number,
 ): Promise<DigiPayRequestResponse> {
   try {
     const result = await apiRequest<DigiPayRequestResponse>(
       "/order/payments/digipay/request",
       {
         method: "POST",
-        body: JSON.stringify({ orderId, payment_method_id: paymentMethodId }),
+        body: JSON.stringify({ orderId }),
         headers: { "Content-Type": "application/json" },
       },
     );

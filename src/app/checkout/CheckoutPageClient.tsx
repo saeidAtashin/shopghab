@@ -50,7 +50,6 @@ import {
 
 import {
   checkTorobPayEligibility,
-  parseTorobOrderId,
   requestTorobPayPayment,
   TorobPayPaymentError,
   TOROBPAY_MAX_TOMAN,
@@ -62,7 +61,6 @@ import {
   requestDigiPayPayment,
   type ListedPaymentMethod,
 } from "@/lib/payments/digipay";
-import { requestZarinPalPayment } from "@/lib/payments/zarinpal";
 
 import {
   CARD_TO_CARD,
@@ -71,6 +69,7 @@ import {
 } from "@/lib/shop/activity";
 
 import { formatToman, submitShopOrder } from "@/lib/shop";
+import { attachDraftDelivery } from "@/lib/shop/checkout-delivery";
 import { ensureServerCart } from "@/lib/shop/server-cart";
 import { linePreview } from "@/lib/shop/line-preview";
 import { getReadyCaseById } from "@/lib/cases/ready.static";
@@ -785,78 +784,51 @@ export default function CheckoutPageClient() {
     // Create Online Order
     // --------------------------------------------
 
-    await ensureServerCart(items);
+    const draftOrderId = await ensureServerCart(items);
+    await attachDraftDelivery({
+      fullName: payload.name,
+      addressDetail: address.trim(),
+      provinceName: province,
+      cityName: city,
+      postalCode,
+    });
+
+    if (isTorobPay || isDigiPay) {
+      const orderId = String(draftOrderId);
+      const recordResponse = await fetch("/api/shop/orders/record", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderId,
+          orderCode: orderId,
+          paymentMethod: isTorobPay ? "torobpay" : "digipay",
+          ...payload,
+        }),
+      });
+
+      if (!recordResponse.ok) {
+        const result = (await recordResponse.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        throw new Error(result.error || "ثبت اطلاعات سفارش انجام نشد.");
+      }
+
+      const payment = isTorobPay
+        ? await requestTorobPayPayment(draftOrderId)
+        : await requestDigiPayPayment(draftOrderId);
+
+      clearCart();
+      window.location.href = payment.paymentUrl;
+      return;
+    }
+
+    // --------------------------------------------
+    // ZarinPal starts from the shop order response
+    // --------------------------------------------
+
     const order = await submitShopOrder(onlineMethodId);
-
-    if (isTorobPay) {
-      const torobOrderId = parseTorobOrderId(order.orderId);
-      if (torobOrderId === null) {
-        throw new Error("سفارش برای پرداخت ترب‌پی ثبت نشد.");
-      }
-
-      const recordResponse = await fetch("/api/shop/orders/record", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          orderId: order.orderId,
-          orderCode: order.orderCode,
-          paymentMethod: "torobpay",
-          ...payload,
-        }),
-      });
-
-      if (!recordResponse.ok) {
-        const result = (await recordResponse.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        throw new Error(result.error || "ثبت اطلاعات سفارش انجام نشد.");
-      }
-
-      const payment = await requestTorobPayPayment(torobOrderId, onlineMethodId);
-
-      clearCart();
-      window.location.href = payment.paymentUrl;
-      return;
-    }
-
-    if (isDigiPay) {
-      const digipayOrderId = parseTorobOrderId(order.orderId);
-      if (digipayOrderId === null) {
-        throw new Error("سفارش برای پرداخت دیجی‌پی ثبت نشد.");
-      }
-
-      const recordResponse = await fetch("/api/shop/orders/record", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          orderId: order.orderId,
-          orderCode: order.orderCode,
-          paymentMethod: "digipay",
-          ...payload,
-        }),
-      });
-
-      if (!recordResponse.ok) {
-        const result = (await recordResponse.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        throw new Error(result.error || "ثبت اطلاعات سفارش انجام نشد.");
-      }
-
-      const payment = await requestDigiPayPayment(digipayOrderId, onlineMethodId);
-
-      clearCart();
-      window.location.href = payment.paymentUrl;
-      return;
-    }
-
-    // --------------------------------------------
-    // Record Order Information
-    // --------------------------------------------
 
     const recordResponse = await fetch("/api/shop/orders/record", {
       method: "POST",
@@ -878,31 +850,12 @@ export default function CheckoutPageClient() {
       throw new Error(result.error || "ثبت اطلاعات سفارش انجام نشد.");
     }
 
-    // --------------------------------------------
-    // Payment Gateway
-    // --------------------------------------------
-
-    // Future payment providers can be integrated here.
-    // The checkout UI does not activate a gateway until
-    // its backend integration and callback verification exist.
-
-    const callbackUrl = `${window.location.origin}/payment/callback?orderId=${encodeURIComponent(order.orderId)}`;
-
-    const payment = await requestZarinPalPayment({
-      orderId: order.orderId,
-      amount: order.amount || subtotal,
-      callbackUrl,
-      payment_method_id: onlineMethodId,
-    });
-
-    if (!payment.paymentUrl) {
+    if (!order.paymentUrl) {
       throw new Error("لینک پرداخت از درگاه دریافت نشد.");
     }
 
-    // Clear the cart only after receiving a valid gateway URL.
     clearCart();
-
-    window.location.href = payment.paymentUrl;
+    window.location.href = order.paymentUrl;
   }
 
   // ----------------------------------------------
