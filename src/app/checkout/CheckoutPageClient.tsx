@@ -711,10 +711,11 @@ export default function CheckoutPageClient() {
         : paymentMethod === "digipay"
           ? "digipay"
           : "zarinpal";
-    const onlineMethodId = isCardToCard
-      ? null
-      : listedPaymentMethodId(await listPaymentMethods(), gateway);
-    if (!isCardToCard && onlineMethodId === null) {
+    const onlineMethodId =
+      isCardToCard || isTorobPay
+        ? null
+        : listedPaymentMethodId(await listPaymentMethods(), gateway);
+    if (!isCardToCard && !isTorobPay && onlineMethodId === null) {
       throw new Error("این روش پرداخت الان در دسترس نیست.");
     }
 
@@ -776,10 +777,6 @@ export default function CheckoutPageClient() {
       return;
     }
 
-    if (onlineMethodId === null) {
-      throw new Error("این روش پرداخت الان در دسترس نیست.");
-    }
-
     // --------------------------------------------
     // Create Online Order
     // --------------------------------------------
@@ -827,6 +824,10 @@ export default function CheckoutPageClient() {
     // --------------------------------------------
     // ZarinPal starts from the shop order response
     // --------------------------------------------
+
+    if (onlineMethodId === null) {
+      throw new Error("این روش پرداخت الان در دسترس نیست.");
+    }
 
     const order = await submitShopOrder(onlineMethodId);
 

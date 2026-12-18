@@ -82,6 +82,14 @@ test("first delivery method id is taken from the list", () => {
     }),
     5,
   );
+  assert.equal(
+    readFirstDeliveryMethodId({
+      message: "Instances listed successfully",
+      results: [{ id: 2, name: "پست" }],
+      data: [{ id: 2, name: "پست" }],
+    }),
+    2,
+  );
   assert.equal(readFirstDeliveryMethodId({ data: { results: [] } }), null);
 });
 

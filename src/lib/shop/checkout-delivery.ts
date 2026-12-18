@@ -117,34 +117,35 @@ export function readMatchingAddressId(
   return best;
 }
 
-export function readFirstDeliveryMethodId(payload: unknown): number | null {
-  let first: number | null = null;
+function listedRecords(payload: unknown): Record<string, unknown>[] {
+  const lists: unknown[][] = [];
 
-  function visit(value: unknown) {
-    if (first !== null) return;
+  function take(value: unknown) {
     if (Array.isArray(value)) {
-      for (const item of value) {
-        visit(item);
-        if (first !== null) return;
-      }
+      lists.push(value);
       return;
     }
     if (!value || typeof value !== "object") return;
     const record = value as Record<string, unknown>;
-    if ("delivery_time" in record || "cost" in record) {
-      const id = readPositiveInt(record.id);
-      if (id !== null) {
-        first = id;
-        return;
-      }
-    }
-    if ("data" in record) visit(record.data);
-    if (first !== null) return;
-    if ("results" in record) visit(record.results);
+    if ("results" in record) take(record.results);
+    if ("data" in record) take(record.data);
   }
 
-  visit(payload);
-  return first;
+  take(payload);
+  return lists.flatMap((list) =>
+    list.filter(
+      (item): item is Record<string, unknown> =>
+        Boolean(item) && typeof item === "object" && !Array.isArray(item),
+    ),
+  );
+}
+
+export function readFirstDeliveryMethodId(payload: unknown): number | null {
+  for (const record of listedRecords(payload)) {
+    const id = readPositiveInt(record.id);
+    if (id !== null) return id;
+  }
+  return null;
 }
 
 export async function attachDraftDelivery(input: DraftDeliveryInput): Promise<void> {
