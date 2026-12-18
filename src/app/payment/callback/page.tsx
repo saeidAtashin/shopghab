@@ -5,6 +5,7 @@ import Link from "next/link";
 import { verifyDigiPayPayment } from "@/lib/payments/digipay";
 import { verifyTorobPayPayment } from "@/lib/payments/torobpay";
 import { verifyZarinPalPayment } from "@/lib/payments/zarinpal";
+import { useShopCart } from "@/app/context/ShopCartContext";
 
 type Props = {
   searchParams: Promise<{
@@ -19,6 +20,7 @@ type Props = {
 
 export default function PaymentCallbackPage({ searchParams }: Props) {
   const params = use(searchParams);
+  const { clearCart } = useShopCart();
   const [status, setStatus] = useState<"loading" | "success" | "failed">(
     "loading",
   );
@@ -26,8 +28,17 @@ export default function PaymentCallbackPage({ searchParams }: Props) {
   const [failureMessage, setFailureMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    function clearCartAfterPaid() {
+      const orderKey = params.orderId || params.code || "local";
+      const storageKey = `shop-cart-cleared:${orderKey}`;
+      if (localStorage.getItem(storageKey)) return;
+      clearCart();
+      localStorage.setItem(storageKey, "1");
+    }
+
     async function verify() {
       if (params.local === "1") {
+        clearCartAfterPaid();
         setStatus("success");
         return;
       }
@@ -54,6 +65,7 @@ export default function PaymentCallbackPage({ searchParams }: Props) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ orderId: params.orderId }),
           }).catch(() => undefined);
+          clearCartAfterPaid();
           setStatus("success");
           setRefId(result.refId ?? null);
         } catch (error) {
@@ -74,6 +86,7 @@ export default function PaymentCallbackPage({ searchParams }: Props) {
           params.orderId,
         );
         if (result.success) {
+          clearCartAfterPaid();
           setStatus("success");
           setRefId(result.refId ?? null);
         } else {
@@ -84,7 +97,7 @@ export default function PaymentCallbackPage({ searchParams }: Props) {
       }
     }
     void verify();
-  }, [params]);
+  }, [params, clearCart]);
 
   return (
     <div className="mx-auto max-w-lg px-4 pt-32 pb-16 text-center">

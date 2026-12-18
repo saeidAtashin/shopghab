@@ -19,6 +19,10 @@ export async function POST(request: Request) {
     name: record.name,
     phone: record.phone,
     address: record.address,
+    province: record.province,
+    city: record.city,
+    street: record.street,
+    postalCode: record.postalCode,
     note: record.note,
     items: record.items,
   });

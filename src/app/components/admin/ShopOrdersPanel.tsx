@@ -36,6 +36,22 @@ function itemLabel(item: CartLineItem): string {
   return item.title;
 }
 
+export function BuyerAddress({ order }: { order: PublicShopOrder }) {
+  const structured = order.street || order.province || order.city || order.postalCode;
+  if (!structured) {
+    return order.address ? <p className="mt-3 text-sm text-foreground">{order.address}</p> : null;
+  }
+  return (
+    <div className="mt-3 space-y-1 text-sm text-foreground">
+      {order.street ? <p>خیابان: {order.street}</p> : null}
+      {order.province || order.city ? (
+        <p>{[order.province, order.city].filter(Boolean).join("، ")}</p>
+      ) : null}
+      {order.postalCode ? <p>کد پستی: {order.postalCode}</p> : null}
+    </div>
+  );
+}
+
 function formatWhen(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
@@ -146,6 +162,7 @@ export default function ShopOrdersPanel() {
               <p className="mt-3 text-sm text-muted">
                 {METHOD_LABEL[order.paymentMethod]} · {STATUS_LABEL[order.status]} · {formatWhen(order.createdAt)}
               </p>
+              <BuyerAddress order={order} />
               <ul className="mt-3 space-y-2 text-sm text-muted">
                 {order.items.map((item, index) => {
                   const preview = linePreview(item);
@@ -165,7 +182,6 @@ export default function ShopOrdersPanel() {
                   );
                 })}
               </ul>
-              <p className="mt-3 text-sm text-foreground">{order.address}</p>
               {order.note ? <p className="mt-1 text-sm text-muted">{order.note}</p> : null}
               {order.hasReceipt ? (
                 <ZoomableImage

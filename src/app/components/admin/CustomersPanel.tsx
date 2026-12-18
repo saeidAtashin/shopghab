@@ -6,6 +6,7 @@ import ZoomableImage from "@/app/components/ui/ZoomableImage";
 import { getReadyCaseById } from "@/lib/cases/ready.static";
 import { formatToman } from "@/lib/shop";
 import { linePreview } from "@/lib/shop/line-preview";
+import { BuyerAddress } from "@/app/components/admin/ShopOrdersPanel";
 import type { AdminCustomer, PaymentMethod, PublicShopOrder, ShopOrderStatus } from "@/lib/shop/activity";
 import type { CartLineItem } from "@/lib/shop/types";
 
@@ -173,7 +174,7 @@ export default function CustomersPanel() {
                       );
                     })}
                   </ul>
-                  <p className="mt-3 text-sm text-foreground">{order.address}</p>
+                  <BuyerAddress order={order} />
                   {order.note ? <p className="mt-1 text-sm text-muted">{order.note}</p> : null}
                   {order.hasReceipt ? (
                     <ZoomableImage

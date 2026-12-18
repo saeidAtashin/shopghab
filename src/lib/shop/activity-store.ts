@@ -24,6 +24,10 @@ type OrderDraft = {
   name: string;
   phone: string;
   address: string;
+  province?: string;
+  city?: string;
+  street?: string;
+  postalCode?: string;
   note?: string;
   items: CartLineItem[];
   amount: number;
@@ -107,6 +111,10 @@ function buildOrder(draft: OrderDraft, now = new Date()): ShopActivityOrder {
     name: draft.name,
     phone: draft.phone,
     address: draft.address,
+    province: draft.province,
+    city: draft.city,
+    street: draft.street,
+    postalCode: draft.postalCode,
     note: draft.note,
     items: draft.items,
     amount: draft.amount,

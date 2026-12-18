@@ -18,6 +18,10 @@ export async function POST(request: Request) {
     name: form.get("name"),
     phone: form.get("phone"),
     address: form.get("address"),
+    province: form.get("province"),
+    city: form.get("city"),
+    street: form.get("street"),
+    postalCode: form.get("postalCode"),
     note: form.get("note"),
     items: form.get("items"),
   });

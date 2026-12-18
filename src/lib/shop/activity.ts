@@ -28,6 +28,10 @@ export type ShopActivityOrder = {
   name: string;
   phone: string;
   address: string;
+  province?: string;
+  city?: string;
+  street?: string;
+  postalCode?: string;
   note?: string;
   items: CartLineItem[];
   amount: number;
@@ -58,6 +62,10 @@ export type ParsedOrderFields = {
   name: string;
   phone: string;
   address: string;
+  province?: string;
+  city?: string;
+  street?: string;
+  postalCode?: string;
   note?: string;
   items: CartLineItem[];
   amount: number;
@@ -117,10 +125,22 @@ export function toPublicOrder(order: ShopActivityOrder): PublicShopOrder {
   };
 }
 
+function optionalPlace(value: unknown, max: number, label: string): string | undefined | { error: string } {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.length > max) return { error: `${label} معتبر نیست.` };
+  return trimmed;
+}
+
 export function parseOrderFields(input: {
   name: unknown;
   phone: unknown;
   address: unknown;
+  province?: unknown;
+  city?: unknown;
+  street?: unknown;
+  postalCode?: unknown;
   note: unknown;
   items: unknown;
 }): ParsedOrderFields | { error: string } {
@@ -137,6 +157,17 @@ export function parseOrderFields(input: {
   const address = typeof input.address === "string" ? input.address.trim() : "";
   if (!address || address.length > 500) {
     return { error: "آدرس ارسال الزامی است." };
+  }
+
+  const province = optionalPlace(input.province, 80, "استان");
+  if (province && typeof province === "object") return province;
+  const city = optionalPlace(input.city, 80, "شهر");
+  if (city && typeof city === "object") return city;
+  const street = optionalPlace(input.street, 300, "خیابان");
+  if (street && typeof street === "object") return street;
+  const postalRaw = typeof input.postalCode === "string" ? input.postalCode.trim() : "";
+  if (postalRaw && !/^\d{10}$/.test(postalRaw)) {
+    return { error: "کد پستی باید ۱۰ رقم باشد." };
   }
 
   const noteRaw = typeof input.note === "string" ? input.note.trim() : "";
@@ -167,6 +198,10 @@ export function parseOrderFields(input: {
     name,
     phone,
     address,
+    province,
+    city,
+    street,
+    postalCode: postalRaw || undefined,
     note: noteRaw || undefined,
     items,
     amount: getCartSubtotal(items),

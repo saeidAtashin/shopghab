@@ -723,6 +723,10 @@ export default function CheckoutPageClient() {
       name: name.trim(),
       phone,
       address: deliveryAddress(address, province, city, postalCode),
+      street: address.trim(),
+      province: province.trim(),
+      city: city.trim(),
+      postalCode,
       note: note.trim() || undefined,
       items,
     };
@@ -741,6 +745,10 @@ export default function CheckoutPageClient() {
       body.set("name", payload.name);
       body.set("phone", payload.phone);
       body.set("address", payload.address);
+      body.set("street", payload.street);
+      body.set("province", payload.province);
+      body.set("city", payload.city);
+      body.set("postalCode", payload.postalCode);
       body.set("items", JSON.stringify(payload.items));
       body.set("receipt", receipt);
 
@@ -816,7 +824,6 @@ export default function CheckoutPageClient() {
         ? await requestTorobPayPayment(draftOrderId)
         : await requestDigiPayPayment(draftOrderId);
 
-      clearCart();
       window.location.href = payment.paymentUrl;
       return;
     }
@@ -855,7 +862,6 @@ export default function CheckoutPageClient() {
       throw new Error("لینک پرداخت از درگاه دریافت نشد.");
     }
 
-    clearCart();
     window.location.href = order.paymentUrl;
   }
 
