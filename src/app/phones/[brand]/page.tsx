@@ -72,7 +72,7 @@ export default async function BrandPhonesPage({ params, searchParams }: Props) {
           collectionPageJsonLd({ name: title, description, path }),
         ]}
       />
-      <main id="main" tabIndex={-1} className="min-h-screen bg-background pt-24 pb-16 px-4 text-foreground outline-none sm:px-6">
+      <main id="main" tabIndex={-1} className="min-h-screen bg-background pt-[7.75rem] pb-16 px-4 text-foreground outline-none sm:px-6">
         <div className="mx-auto max-w-[90rem]">
           <WizardBreadcrumb
             crumbs={[
@@ -102,14 +102,14 @@ export default async function BrandPhonesPage({ params, searchParams }: Props) {
             </Link>
           </p>
 
-          <div className="sticky top-14 z-30 -mx-4 mt-6 border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md sm:mx-0 sm:px-0 xl:top-[4.5rem]">
+          <div className="sticky top-[5.25rem] z-30 -mx-4 mt-6 border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md sm:mx-0 sm:px-0 xl:top-[6.25rem]">
             <SeriesChips
               brandSlug={brandSlug}
               activeSlug={seriesSlug}
               pathname={`/phones/${brandSlug}`}
             />
           </div>
-          <div id="models" className="mt-6 scroll-mt-36">
+          <div id="models" className="mt-6 scroll-mt-[10.75rem]">
             <ModelGrid
               brandSlug={brandSlug}
               models={models}

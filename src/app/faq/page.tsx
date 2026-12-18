@@ -352,7 +352,7 @@ function FAQCategory({
     <section
       id={section.id}
       aria-labelledby={`${section.id}-heading`}
-      className="scroll-mt-28"
+      className="scroll-mt-[8.75rem]"
     >
       <div className="mb-5 flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-500/15 bg-cyan-500/[0.07] text-cyan-400">
@@ -410,7 +410,7 @@ export default function FaqPage() {
       id="main"
       tabIndex={-1}
       dir="rtl"
-      className="min-h-screen bg-background pt-24 text-foreground outline-none"
+      className="min-h-screen bg-background pt-[7.75rem] text-foreground outline-none"
     >
       <JsonLd data={faqPageJsonLd(faqItems)} />
 

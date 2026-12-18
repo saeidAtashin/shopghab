@@ -418,7 +418,7 @@ function HomeDiscoveryContent({
 
   return (
     <section aria-label="طرح‌ها" className="space-y-4">
-      <div className="sticky top-14 z-30 -mx-4 border-b border-border bg-[#080D18]/95 px-4 py-3 backdrop-blur-md xl:hidden">
+      <div className="sticky top-[5.25rem] z-30 -mx-4 border-b border-border bg-[#080D18]/95 px-4 py-3 backdrop-blur-md xl:hidden">
         <div className="flex items-center gap-2">
           <form
             role="search"

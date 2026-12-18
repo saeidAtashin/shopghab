@@ -385,7 +385,7 @@ export default function AboutUsPage() {
       id="main"
       tabIndex={-1}
       dir="rtl"
-      className="min-h-screen bg-background pt-24 text-foreground outline-none"
+      className="min-h-screen bg-background pt-[7.75rem] text-foreground outline-none"
     >
       <PageShell
         currentPath={PATH}

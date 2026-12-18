@@ -18,7 +18,7 @@ export default function DesignsDashboardClient() {
   }, []);
 
   return (
-    <div className="px-4 pt-24 pb-16 sm:px-6">
+    <div className="px-4 pt-[7.75rem] pb-16 sm:px-6">
       <h1 className="text-2xl font-black text-foreground">طراحی‌های من</h1>
       <p className="mt-2 text-muted">طراحی‌های ذخیره‌شده شما</p>
 

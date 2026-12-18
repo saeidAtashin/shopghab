@@ -1091,7 +1091,7 @@ export default function DashboardPage() {
     <main
       id="main"
       tabIndex={-1}
-      className="min-h-screen bg-[#030510] pb-20 pt-24 text-foreground outline-none"
+      className="min-h-screen bg-[#030510] pb-20 pt-[7.75rem] text-foreground outline-none"
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         {/* Header */}

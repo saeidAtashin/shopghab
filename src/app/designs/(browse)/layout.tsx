@@ -11,7 +11,7 @@ export default function DesignsBrowseLayout({ children }: { children: React.Reac
     <main
       id="main"
       tabIndex={-1}
-      className="min-h-screen bg-background px-4 pb-16 pt-24 text-foreground outline-none sm:px-6"
+      className="min-h-screen bg-background px-4 pb-16 pt-[7.75rem] text-foreground outline-none sm:px-6"
     >
       <div className="mx-auto max-w-[90rem]">
         <Suspense fallback={null}>

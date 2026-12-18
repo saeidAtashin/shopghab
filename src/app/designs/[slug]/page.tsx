@@ -146,7 +146,7 @@ export default async function DesignDetailPage({ params }: Props) {
           breadcrumbJsonLd(crumbs, path),
         ]}
       />
-      <main id="main" tabIndex={-1} className="min-h-screen bg-background px-4 pb-16 pt-24 text-foreground outline-none sm:px-6">
+      <main id="main" tabIndex={-1} className="min-h-screen bg-background px-4 pb-16 pt-[7.75rem] text-foreground outline-none sm:px-6">
         <div className="mx-auto max-w-[90rem]">
           <CatalogBreadcrumbs items={crumbs} />
           <div className="mt-8">

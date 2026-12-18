@@ -43,7 +43,7 @@ export default async function BrandModelsPage({ params, searchParams }: Props) {
   const series = seriesSlug ? getSeriesBySlug(brandSlug, seriesSlug) : undefined;
 
   return (
-    <main id="main" tabIndex={-1} className="min-h-screen bg-background px-4 pt-24 pb-16 text-foreground outline-none sm:px-6">
+    <main id="main" tabIndex={-1} className="min-h-screen bg-background px-4 pt-[7.75rem] pb-16 text-foreground outline-none sm:px-6">
       <div className="mx-auto max-w-[90rem]">
         <WizardBreadcrumb
           crumbs={[
@@ -60,7 +60,7 @@ export default async function BrandModelsPage({ params, searchParams }: Props) {
         <p className="mt-2 text-muted">مرحله ۲ از ۲ — مدل</p>
         <SuggestedPhoneCard className="mt-6" />
 
-        <div className="sticky top-14 z-30 -mx-4 mt-4 space-y-3 border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md sm:mx-0 sm:px-0 xl:top-[4.5rem]">
+        <div className="sticky top-[5.25rem] z-30 -mx-4 mt-4 space-y-3 border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md sm:mx-0 sm:px-0 xl:top-[6.25rem]">
           <ModelSearch
             brandSlug={brandSlug}
             placeholder={`جستجو در مدل‌های ${brand.name}…`}
@@ -71,7 +71,7 @@ export default async function BrandModelsPage({ params, searchParams }: Props) {
             pathname={`/create/${brandSlug}`}
           />
         </div>
-        <div id="models" className="mt-6 scroll-mt-36">
+        <div id="models" className="mt-6 scroll-mt-[10.75rem]">
           <ModelGrid brandSlug={brandSlug} models={models} seriesSlug={seriesSlug} />
         </div>
       </div>

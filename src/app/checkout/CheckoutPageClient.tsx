@@ -965,7 +965,7 @@ export default function CheckoutPageClient() {
     <main
       id="main"
       tabIndex={-1}
-      className="mx-auto max-w-6xl px-4 pb-32 pt-24 outline-none sm:px-6 lg:pb-20"
+      className="mx-auto max-w-6xl px-4 pb-32 pt-[7.75rem] outline-none sm:px-6 lg:pb-20"
     >
       {/* Header */}
 

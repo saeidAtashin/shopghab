@@ -74,7 +74,7 @@ export default function ModelGrid({
   return (
     <div className="space-y-12">
       {groups.map(({ series, models: groupModels }) => (
-        <section key={series.slug} id={series.slug} className="scroll-mt-36">
+        <section key={series.slug} id={series.slug} className="scroll-mt-[10.75rem]">
           <div className="mb-4 border-b border-border pb-3">
             <h2 className="text-lg font-bold text-foreground">{series.name}</h2>
           </div>

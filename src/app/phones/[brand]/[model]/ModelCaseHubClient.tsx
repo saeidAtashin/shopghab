@@ -34,7 +34,7 @@ export default function ModelCaseHubClient({
   const [selectedCase, setSelectedCase] = useState(SELECTABLE_CASE_TYPE_SLUG);
 
   return (
-    <main id="main" tabIndex={-1} className="min-h-screen bg-background px-4 pt-24 pb-16 text-foreground outline-none sm:px-6">
+    <main id="main" tabIndex={-1} className="min-h-screen bg-background px-4 pt-[7.75rem] pb-16 text-foreground outline-none sm:px-6">
       <div className="mx-auto max-w-[90rem]">
         <WizardBreadcrumb
           crumbs={[

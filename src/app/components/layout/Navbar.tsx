@@ -8,11 +8,16 @@ import CartNavLink from "@/app/components/shop/CartNavLink";
 import SiteLogo from "@/app/components/ui/SiteLogo";
 import { useShopCart } from "@/app/context/ShopCartContext";
 
+import PaymentTrustBar from "./PaymentTrustBar";
 import DesktopNav from "./nav/DesktopNav";
 import MobileDrawer from "./nav/MobileDrawer";
 import NavActions from "./nav/NavActions";
 import NavSearch from "./nav/NavSearch";
 import { ICON_SIZE, iconButtonClass } from "./nav/nav-styles";
+
+function hidesPaymentTrustBar(pathname: string) {
+  return pathname.startsWith("/admin") || pathname === "/design" || pathname.startsWith("/design/");
+}
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -21,6 +26,7 @@ export default function Navbar() {
   const [openPath, setOpenPath] = useState<string | null>(null);
 
   const isDrawerOpen = openPath === pathname;
+  const showTrustBar = !hidesPaymentTrustBar(pathname);
 
   function toggleDrawer() {
     setOpenPath((current) => (current === pathname ? null : pathname));
@@ -32,7 +38,10 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="site-chrome fixed inset-x-0 top-0 z-50 h-14 border-b border-white/[0.08] bg-[#080D18]/95 shadow-[0_12px_40px_rgba(0,0,0,0.16)] backdrop-blur-2xl xl:h-[4.5rem]">
+      {showTrustBar ? <PaymentTrustBar /> : null}
+      <header
+        className={`site-chrome fixed inset-x-0 z-50 h-14 border-b border-white/[0.08] bg-[#080D18]/95 shadow-[0_12px_40px_rgba(0,0,0,0.16)] backdrop-blur-2xl xl:h-[4.5rem] ${showTrustBar ? "top-7" : "top-0"}`}
+      >
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-[#665BFF]/70 to-transparent" />
 
         {/* Mobile */}

@@ -64,12 +64,12 @@ body {
 }
 
 #main {
-  scroll-margin-top: 4.5rem;
+  scroll-margin-top: 6.25rem;
 }
 
 @media (min-width: 80rem) {
   #main {
-    scroll-margin-top: 5.5rem;
+    scroll-margin-top: 7.25rem;
   }
 }
 

@@ -196,7 +196,7 @@ export default function HomeCasePage({ searchParams }: { searchParams: SearchPar
     <main
       id="main"
       tabIndex={-1}
-      className="home-storefront min-h-screen pb-16 pt-16 outline-none xl:px-6 xl:pt-24">
+      className="home-storefront min-h-screen pb-16 pt-[5.75rem] outline-none xl:px-6 xl:pt-[7.75rem]">
       <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-4">
         <NavSearch placeholder="جستجو در طرح‌ها..." className="mx-4 xl:mx-0 xl:hidden" />
         <HomeHighlights
