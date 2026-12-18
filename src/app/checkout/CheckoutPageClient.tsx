@@ -9,6 +9,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import Image from "next/image";
 import Link from "next/link";
 
 import {
@@ -25,7 +26,6 @@ import {
   ShoppingBag,
   Smartphone,
   UserRound,
-  Wallet,
   X,
 } from "lucide-react";
 
@@ -128,14 +128,30 @@ const TOROB_PAYMENT_OPTION: PaymentOption = {
   id: "torobpay",
   title: "پرداخت از طریق ترب",
   description: "خرید اعتباری ترب‌پی",
-  icon: <Wallet className="h-5 w-5" />,
+  icon: (
+    <Image
+      src="/payments/torobpay.webp"
+      alt=""
+      width={44}
+      height={44}
+      className="h-full w-full object-cover"
+    />
+  ),
 };
 
 const DIGIPAY_PAYMENT_OPTION: PaymentOption = {
   id: "digipay",
   title: "دیجی‌پی",
   description: "پرداخت اعتباری و اقساطی",
-  icon: <Wallet className="h-5 w-5" />,
+  icon: (
+    <Image
+      src="/payments/digipay.webp"
+      alt=""
+      width={44}
+      height={44}
+      className="h-full w-full object-cover"
+    />
+  ),
 };
 
 // --------------------------------------------------
@@ -1204,10 +1220,12 @@ export default function CheckoutPageClient() {
                       />
 
                       <div
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                          selected
-                            ? "bg-cyan-500/15 text-cyan-400"
-                            : "bg-card text-muted"
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl ${
+                          option.id === "torobpay" || option.id === "digipay"
+                            ? "bg-black"
+                            : selected
+                              ? "bg-cyan-500/15 text-cyan-400"
+                              : "bg-card text-muted"
                         }`}
                       >
                         {option.icon}
