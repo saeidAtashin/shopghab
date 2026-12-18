@@ -4,6 +4,7 @@ import { ChevronDown, SlidersHorizontal, X, type LucideIcon } from "lucide-react
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 
+import BrowseFilterRail from "@/app/components/designs/BrowseFilterRail";
 import BrowseLink from "@/app/components/designs/BrowseLink";
 import StorefrontToolbar from "@/app/components/designs/StorefrontToolbar";
 import {
@@ -261,9 +262,24 @@ export default function CatalogBrowseChrome({ shell, children }: Props) {
         ) : null}
       </div>
 
-      <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <aside data-route-loader-ignore="true" className="hidden lg:block">
-          <BrowseControls {...sharedControls} />
+      <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+        <aside
+          data-route-loader-ignore="true"
+          className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pe-1 [scrollbar-width:thin]"
+        >
+          <BrowseFilterRail
+            shell={shell}
+            selectedAttrs={query.attrs}
+            opened={opened}
+            onToggle={(id, open) => setOpened((current) => ({ ...current, [id]: open }))}
+            hrefForAttr={(id) => stay({ attrs: toggleBrowseToken(query.attrs, id) })}
+            allHref={browseHref("/designs", { viewAll: true })}
+            allActive={pathname === "/designs"}
+            activeSlug={activeSlug}
+            activeRootSlug={activeRoot?.slug}
+            subs={query.subs}
+            clearHref={filtered ? sharedControls.clearHref : undefined}
+          />
         </aside>
         <div className="min-w-0">{children}</div>
       </div>

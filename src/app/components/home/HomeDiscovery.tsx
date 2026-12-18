@@ -1,30 +1,19 @@
 "use client";
 
-import {
-  ChevronDown,
-  LayoutGrid,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 
+import BrowseFilterRail from "@/app/components/designs/BrowseFilterRail";
 import BrowseLink from "@/app/components/designs/BrowseLink";
 import CatalogDesignCard from "@/app/components/designs/CatalogDesignCard";
 import StorefrontToolbar from "@/app/components/designs/StorefrontToolbar";
 import {
-  colorSwatch,
-  filterToneHex,
-  swatchLoaderAccent,
-} from "@/app/components/designs/browse-visuals";
-import {
   browseHref,
   filterLinksFromGroups,
   toggleBrowseToken,
-  type BrowseFilterGroup,
   type BrowseShell,
   type BrowseSort,
   type FilterLink,
@@ -118,13 +107,6 @@ function optionLabel(shell: BrowseShell, id: string): string {
 
 const cardGridClass = "grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4";
 
-const COLLAPSED_BY_DEFAULT = new Set([
-  "visual-styles",
-  "image-types",
-  "mood",
-  "language",
-]);
-
 function DesignGrid({
   designs,
   priceLabel,
@@ -173,176 +155,6 @@ function DesignGrid({
         </p>
       ) : null}
     </div>
-  );
-}
-
-function FilterGroups({
-  shell,
-  query,
-  opened,
-  onToggle,
-  filters,
-}: {
-  shell: BrowseShell;
-  query: QueryState;
-  opened: Record<string, boolean | undefined>;
-  onToggle: (id: string, open: boolean) => void;
-  filters: FilterLink[];
-}) {
-  const [categoriesOpen, setCategoriesOpen] = useState(true);
-
-  return (
-    <div className="space-y-3">
-      <section className="rounded-2xl border border-border bg-card">
-        <button
-          type="button"
-          className="flex w-full items-center justify-between px-4 py-3 text-sm font-black text-foreground"
-          aria-expanded={categoriesOpen}
-          onClick={() => setCategoriesOpen((value) => !value)}
-        >
-          دسته‌بندی‌ها
-          <ChevronDown
-            className={cn("h-4 w-4 transition", categoriesOpen && "rotate-180")}
-            aria-hidden
-          />
-        </button>
-        {categoriesOpen ? (
-          <ul className="space-y-1 px-2 pb-3">
-            <li>
-              <BrowseLink
-                href="/designs"
-                showLoader
-                className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-sm font-bold text-foreground"
-              >
-                <LayoutGrid className="h-4 w-4 text-[#C4C0FF]" aria-hidden />
-                همه دسته‌بندی‌ها
-              </BrowseLink>
-            </li>
-            {shell.categories.map((category) => (
-              <li key={category.slug}>
-                <BrowseLink
-                  href={category.href}
-                  showLoader
-                  className="block rounded-xl px-3 py-2 text-sm text-foreground transition hover:bg-surface"
-                >
-                  {category.name}
-                </BrowseLink>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
-
-      {shell.groups.map((group) => (
-        <AttributeGroup
-          key={group.id}
-          group={group}
-          query={query}
-          open={opened[group.id] ?? !COLLAPSED_BY_DEFAULT.has(group.slug)}
-          onToggle={onToggle}
-          filters={filters}
-        />
-      ))}
-    </div>
-  );
-}
-
-function AttributeGroup({
-  group,
-  query,
-  open,
-  onToggle,
-  filters,
-}: {
-  group: BrowseFilterGroup;
-  query: QueryState;
-  open: boolean;
-  onToggle: (id: string, open: boolean) => void;
-  filters: FilterLink[];
-}) {
-  const isColors = group.slug === "colors";
-  return (
-    <section className="rounded-2xl border border-border bg-card">
-      <button
-        type="button"
-        className="flex w-full items-center justify-between px-4 py-3 text-sm font-black text-foreground"
-        aria-expanded={open}
-        onClick={() => onToggle(group.id, !open)}
-      >
-        {isColors ? "فیلتر رنگ" : group.label}
-        <ChevronDown
-          className={cn("h-4 w-4 transition", open && "rotate-180")}
-          aria-hidden
-        />
-      </button>
-      {open ? (
-        <ul
-          className={cn(
-            "px-3 pb-3",
-            isColors ? "flex flex-wrap gap-2" : "space-y-1",
-          )}
-        >
-          {group.options.map((option) => {
-            const active = query.attrs.includes(option.id);
-            const href = listingHref(
-              query,
-              { attrs: toggleBrowseToken(query.attrs, option.id) },
-              filters,
-            );
-            const swatch = isColors ? colorSwatch(option.label) : null;
-            if (isColors) {
-              return (
-                <li key={option.id}>
-                  <BrowseLink
-                    href={href}
-                    showLoader
-                    loaderAccent={swatchLoaderAccent(option.label)}
-                    aria-label={option.label}
-                    title={option.label}
-                    aria-current={active ? "true" : undefined}
-                    className={cn(
-                      "inline-flex h-7 w-7 items-center justify-center rounded-full border",
-                      active
-                        ? "border-[#5145FF] ring-2 ring-[#5145FF]/40"
-                        : "border-white/15",
-                    )}
-                  >
-                    {typeof swatch === "string" ? (
-                      <span
-                        className="h-5 w-5 rounded-full"
-                        style={{ backgroundColor: swatch }}
-                      />
-                    ) : (
-                      <span className="text-[10px] text-muted">
-                        {option.label.slice(0, 1)}
-                      </span>
-                    )}
-                  </BrowseLink>
-                </li>
-              );
-            }
-            return (
-              <li key={option.id}>
-                <BrowseLink
-                  href={href}
-                  showLoader
-                  loaderAccent={filterToneHex(group.slug)}
-                  aria-current={active ? "true" : undefined}
-                  className={cn(
-                    "inline-flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm transition",
-                    active
-                      ? "bg-[#5145FF]/15 text-foreground"
-                      : "text-muted hover:bg-surface hover:text-foreground",
-                  )}
-                >
-                  {option.label}
-                </BrowseLink>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-    </section>
   );
 }
 
@@ -404,14 +216,18 @@ function HomeDiscoveryContent({
 
   function renderFilters() {
     return (
-      <FilterGroups
+      <BrowseFilterRail
         shell={shell}
-        query={query}
+        selectedAttrs={query.attrs}
         opened={opened}
         onToggle={(id, open) =>
           setOpened((current) => ({ ...current, [id]: open }))
         }
-        filters={filters}
+        hrefForAttr={(id) =>
+          listingHref(query, { attrs: toggleBrowseToken(query.attrs, id) }, filters)
+        }
+        allHref="/designs"
+        allActive
       />
     );
   }

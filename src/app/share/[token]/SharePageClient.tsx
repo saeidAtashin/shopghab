@@ -47,7 +47,7 @@ export default function SharePageClient({ design }: Props) {
   if (!brand || !model || !caseType) return null;
 
   return (
-    <div className="min-h-screen bg-background pt-[7.75rem] pb-16 px-4">
+    <div className="min-h-screen bg-background pt-[7.75rem] xl:pt-[8.5rem] pb-16 px-4">
       <div className="mx-auto max-w-lg text-center">
         <h1 className="text-2xl font-black text-foreground">{design.name}</h1>
         {design.description ? (

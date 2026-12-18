@@ -28,7 +28,7 @@ export default function DesignRouteLoading({ className }: Props) {
       role="status"
       aria-live="polite"
       className={cn(
-        "flex min-h-screen flex-col items-center justify-center bg-background px-4 pt-[7.75rem] text-center",
+        "flex min-h-screen flex-col items-center justify-center bg-background px-4 pt-[7.75rem] xl:pt-[8.5rem] text-center",
         className,
       )}
     >

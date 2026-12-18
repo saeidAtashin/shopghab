@@ -1366,13 +1366,22 @@ function categoryCardImage(catalog: DesignCatalog, categoryId: string): string {
   return "";
 }
 
+const PUBLIC_ROOTS_LAST = ["islamic", "religion", "spiritual"];
+
+function pinPublicRootOrder<T extends { slug: string }>(cards: T[]): T[] {
+  const tail = new Set(PUBLIC_ROOTS_LAST);
+  const head = cards.filter((card) => !tail.has(card.slug));
+  const end = PUBLIC_ROOTS_LAST.flatMap((slug) => cards.filter((card) => card.slug === slug));
+  return [...head, ...end];
+}
+
 export function publicCategoryCards(
   catalog: DesignCatalog,
   parentId: string | null,
 ): PublicCategoryCard[] {
   const categories =
     parentId === null ? rootCategories(catalog) : childCategories(catalog, parentId);
-  return categories
+  const cards = categories
     .filter((category) => isCategoryIndexable(catalog, category))
     .map((category) => ({
       slug: category.slug,
@@ -1381,6 +1390,7 @@ export function publicCategoryCards(
       image: categoryCardImage(catalog, category.id),
       count: publishedCountForCategory(catalog, category.id),
     }));
+  return parentId === null ? pinPublicRootOrder(cards) : cards;
 }
 
 export type PublicFilterOption = {

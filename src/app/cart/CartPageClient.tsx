@@ -429,7 +429,7 @@ export default function CartPageClient() {
       id="main"
       tabIndex={-1}
       dir="rtl"
-      className="mx-auto max-w-6xl px-4 pb-32 pt-[7.75rem] text-foreground outline-none sm:px-6 lg:pb-20"
+      className="mx-auto max-w-6xl px-4 pb-32 pt-[7.75rem] xl:pt-[8.5rem] text-foreground outline-none sm:px-6 lg:pb-20"
     >
       {/* Header */}
 

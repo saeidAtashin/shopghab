@@ -15,6 +15,8 @@ import { readCatalog } from "@/lib/catalog/store";
 import { breadcrumbJsonLd, breadcrumbTrail } from "@/lib/seo/breadcrumbs";
 import { collectionPageJsonLd, itemListJsonLd, webPageJsonLd } from "@/lib/seo/jsonld";
 import { createPageMetadata } from "@/lib/seo/metadata";
+import { caseQuote } from "@/lib/cases/brands.static";
+import { formatToman } from "@/lib/shop/format";
 
 const TITLE = "طرح‌های آماده قاب موبایل";
 const DESCRIPTION =
@@ -69,6 +71,7 @@ export default async function DesignsGalleryPage({ searchParams }: Props) {
 
   const sections = showResults ? [] : publicBrowseSections(catalog);
   const categoryNames = Object.fromEntries(catalog.categories.map((category) => [category.id, category.name]));
+  const priceLabel = formatToman(caseQuote().salePrice);
   const crumbs = breadcrumbTrail({ label: TITLE });
   const listed = result?.items ?? [];
 
@@ -113,11 +116,17 @@ export default async function DesignsGalleryPage({ searchParams }: Props) {
             total={result?.total ?? 0}
             attr={query.attr}
             viewAll={params.view === "all"}
+            priceLabel={priceLabel}
           />
         ) : (
           <div className="space-y-10">
-            {sections.map((section, index) => (
-              <CatalogSectionPreview key={section.id} section={section} index={index} />
+            {sections.map((section) => (
+              <CatalogSectionPreview
+                key={section.slug}
+                section={section}
+                priceLabel={priceLabel}
+                categoryNames={categoryNames}
+              />
             ))}
           </div>
         )}

@@ -18,6 +18,7 @@ type Props = {
   showResults?: boolean;
   viewAll?: boolean;
   heading?: string;
+  priceLabel: string;
 };
 
 export default function CatalogListing({
@@ -35,6 +36,7 @@ export default function CatalogListing({
   showResults = true,
   viewAll = false,
   heading,
+  priceLabel,
 }: Props) {
   if (!showResults) return null;
 
@@ -47,13 +49,14 @@ export default function CatalogListing({
           طرحی با این شرایط پیدا نشد.
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           {designs.map((design, index) => (
             <CatalogDesignCard
               key={design.id}
               design={design}
-              compact
-              priority={index === 0}
+              variant="storefront"
+              priceLabel={priceLabel}
+              priority={index < 4}
               categoryName={categoryNames[design.categoryIds.find((id) => categoryNames[id]) ?? ""]}
             />
           ))}

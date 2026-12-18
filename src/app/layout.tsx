@@ -18,8 +18,13 @@ import { PreferredBrandLoaderProvider } from "./context/PreferredBrandLoaderCont
 import { ShopCartProvider } from "./context/ShopCartContext";
 import { ThemeProvider } from "./providers/ThemeProvider";
 import ThemeColorMeta from "./components/ui/ThemeColorMeta";
+import { caseQuote } from "../lib/cases/brands.static";
+import { formatToman } from "../lib/shop/format";
 import { rootMetadata } from "../lib/seo/metadata";
 import { SITE_THEME_COLOR } from "../lib/seo/site";
+
+const standardInstallment = formatToman(Math.round(caseQuote().salePrice / 4));
+const samsungInstallment = formatToman(Math.round(caseQuote("samsung").salePrice / 4));
 
 export const metadata: Metadata = rootMetadata;
 
@@ -86,7 +91,10 @@ export default function RootLayout({
               <Suspense fallback={null}>
                 <RouteLoadingOverlay />
               </Suspense>
-              <Navbar />
+              <Navbar
+                standardInstallment={standardInstallment}
+                samsungInstallment={samsungInstallment}
+              />
               <SiteBottomChrome>
                 {children}
                 <Suspense fallback={null}>

@@ -18,6 +18,8 @@ import { FOLDED_OCCASION_SLUGS, OCCASION_COLLECTION_SLUG } from "@/lib/catalog/t
 import { breadcrumbJsonLd, breadcrumbTrail } from "@/lib/seo/breadcrumbs";
 import { collectionPageJsonLd, itemListJsonLd, webPageJsonLd } from "@/lib/seo/jsonld";
 import { createPageMetadata } from "@/lib/seo/metadata";
+import { caseQuote } from "@/lib/cases/brands.static";
+import { formatToman } from "@/lib/shop/format";
 
 export const dynamic = "force-dynamic";
 
@@ -116,6 +118,7 @@ export default async function DesignCollectionPage({ params, searchParams }: Pro
           pageCount={result.pageCount}
           total={result.total}
           attr={query.attr}
+          priceLabel={formatToman(caseQuote().salePrice)}
         />
       </div>
     </>

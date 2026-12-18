@@ -22,6 +22,8 @@ import { readCatalog } from "@/lib/catalog/store";
 import { breadcrumbJsonLd, breadcrumbTrail } from "@/lib/seo/breadcrumbs";
 import { collectionPageJsonLd, itemListJsonLd, webPageJsonLd } from "@/lib/seo/jsonld";
 import { createPageMetadata } from "@/lib/seo/metadata";
+import { caseQuote } from "@/lib/cases/brands.static";
+import { formatToman } from "@/lib/shop/format";
 
 export const dynamic = "force-dynamic";
 
@@ -142,6 +144,7 @@ export default async function DesignCategoryPage({ params, searchParams }: Props
           total={result.total}
           attr={query.attr}
           sub={querySubs.join(",")}
+          priceLabel={formatToman(caseQuote().salePrice)}
         />
       </div>
     </>

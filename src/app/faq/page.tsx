@@ -410,7 +410,7 @@ export default function FaqPage() {
       id="main"
       tabIndex={-1}
       dir="rtl"
-      className="min-h-screen bg-background pt-[7.75rem] text-foreground outline-none"
+      className="min-h-screen bg-background pt-[7.75rem] xl:pt-[8.5rem] text-foreground outline-none"
     >
       <JsonLd data={faqPageJsonLd(faqItems)} />
 

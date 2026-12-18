@@ -29,7 +29,7 @@ export default function TrackingLayout({
       })}
       className="min-h-screen bg-background text-foreground"
       containerClassName="container mx-auto max-w-3xl px-6"
-      breadcrumbClassName="mb-6 pt-[7.75rem]"
+      breadcrumbClassName="mb-6 pt-[7.75rem] xl:pt-[8.5rem]"
     >
       {children}
     </PageShell>

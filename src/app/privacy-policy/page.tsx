@@ -16,7 +16,7 @@ export const metadata = createPageMetadata({
 
 export default function PrivacyPolicyPage() {
   return (
-    <main id="main" tabIndex={-1} className="min-h-screen bg-background pt-[7.75rem] text-foreground outline-none">
+    <main id="main" tabIndex={-1} className="min-h-screen bg-background pt-[7.75rem] xl:pt-[8.5rem] text-foreground outline-none">
       <PageShell
         currentPath={PATH}
         containerClassName="container mx-auto px-6"

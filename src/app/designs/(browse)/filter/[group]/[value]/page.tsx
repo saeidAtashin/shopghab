@@ -10,6 +10,8 @@ import { suggestedFilterSeoDescription, suggestedFilterSeoTitle } from "@/lib/ca
 import { breadcrumbJsonLd, breadcrumbTrail } from "@/lib/seo/breadcrumbs";
 import { collectionPageJsonLd, itemListJsonLd, webPageJsonLd } from "@/lib/seo/jsonld";
 import { createPageMetadata } from "@/lib/seo/metadata";
+import { caseQuote } from "@/lib/cases/brands.static";
+import { formatToman } from "@/lib/shop/format";
 
 export const dynamic = "force-dynamic";
 
@@ -129,6 +131,7 @@ export default async function DesignFilterPage({ params, searchParams }: Props) 
           total={result.total}
           attr={extraAttrs.join(",")}
           sub={query.subs.join(",")}
+          priceLabel={formatToman(caseQuote().salePrice)}
         />
       </div>
     </>

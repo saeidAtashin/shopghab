@@ -181,16 +181,6 @@ const SWATCHES: Record<string, string> = {
   "نقره‌ای": "#cbd5e1",
 };
 
-export type SectionLayout = "stage" | "filmstrip" | "bento" | "editorial" | "stagger";
-
-const LAYOUTS: SectionLayout[] = ["stage", "filmstrip", "bento", "editorial", "stagger"];
-
-const PICK_LAYOUTS: Record<string, SectionLayout> = {
-  bestsellers: "filmstrip",
-  popular: "stage",
-  "shopghab-exclusive": "bento",
-};
-
 const FALLBACK = { icon: Sparkles, tone: "cyan" as Tone };
 
 export function categoryVisual(slug: string): { icon: LucideIcon; accent: Accent } {
@@ -211,10 +201,6 @@ export function filterVisual(slug: string): { icon: LucideIcon; accent: Accent }
 export function filterToneHex(slug: string): string {
   const match = FILTERS[slug] ?? { icon: Layers, tone: "cyan" as Tone };
   return TONE_HEX[match.tone];
-}
-
-export function sectionLayout(slug: string, index: number): SectionLayout {
-  return PICK_LAYOUTS[slug] ?? LAYOUTS[index % LAYOUTS.length] ?? "stage";
 }
 
 export function colorSwatch(label: string): string | "split" | null {

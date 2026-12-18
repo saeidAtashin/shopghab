@@ -422,6 +422,54 @@ test("public category cards list indexable roots and their inner categories", ()
   );
 });
 
+test("public root cards keep islamic and religious categories last", () => {
+  let catalog = emptyCatalog();
+  const specs = [
+    { name: "اسلامی", slug: "islamic", sortOrder: 0 },
+    { name: "انتزاعی", slug: "abstract", sortOrder: 10 },
+    { name: "مذهبی و معنوی", slug: "spiritual", sortOrder: 20 },
+    { name: "مذهبی", slug: "religion", sortOrder: 30 },
+  ];
+  for (const spec of specs) {
+    const created = createCategory(
+      catalog,
+      {
+        name: spec.name,
+        slug: spec.slug,
+        parentId: null,
+        description: "",
+        seoTitle: "",
+        seoDescription: "",
+        coverImage: "",
+        status: "active",
+        sortOrder: spec.sortOrder,
+      },
+      NOW,
+    );
+    catalog = created.catalog;
+    const written = createDesign(
+      catalog,
+      writeInput({
+        slug: `${spec.slug}-case`,
+        title: spec.name,
+        categoryIds: [created.category.id],
+        imagePath: `/designed/${spec.slug}.webp`,
+        thumbnailPath: `/designed/thumbs/${spec.slug}.webp`,
+      }),
+      NOW,
+    );
+    catalog = written.catalog;
+    const design = catalog.designs.find((item) => item.id === written.design.id);
+    assert.ok(design);
+    design.mockups = [readyMockup(design.imagePath, design.thumbnailPath)];
+  }
+
+  assert.deepEqual(
+    publicCategoryCards(catalog, null).map((card) => card.slug),
+    ["abstract", "islamic", "religion", "spiritual"],
+  );
+});
+
 test("browse href omits the default page and sort", () => {
   assert.equal(browseHref("/designs", { viewAll: true }), "/designs?view=all");
   const href = browseHref("/designs/category/animals", {

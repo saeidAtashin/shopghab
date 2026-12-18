@@ -19,7 +19,12 @@ function hidesPaymentTrustBar(pathname: string) {
   return pathname.startsWith("/admin") || pathname === "/design" || pathname.startsWith("/design/");
 }
 
-export default function Navbar() {
+type NavbarProps = {
+  standardInstallment: string;
+  samsungInstallment: string;
+};
+
+export default function Navbar({ standardInstallment, samsungInstallment }: NavbarProps) {
   const pathname = usePathname();
   const { itemCount, cartBounce } = useShopCart();
 
@@ -38,9 +43,14 @@ export default function Navbar() {
 
   return (
     <>
-      {showTrustBar ? <PaymentTrustBar /> : null}
+      {showTrustBar ? (
+        <PaymentTrustBar
+          standardInstallment={standardInstallment}
+          samsungInstallment={samsungInstallment}
+        />
+      ) : null}
       <header
-        className={`site-chrome fixed inset-x-0 z-50 h-14 border-b border-white/[0.08] bg-[#080D18]/95 shadow-[0_12px_40px_rgba(0,0,0,0.16)] backdrop-blur-2xl xl:h-[4.5rem] ${showTrustBar ? "top-7" : "top-0"}`}
+        className={`site-chrome fixed inset-x-0 z-50 h-14 border-b border-white/[0.08] bg-[#080D18]/95 shadow-[0_12px_40px_rgba(0,0,0,0.16)] backdrop-blur-2xl xl:h-[4.5rem] ${showTrustBar ? "top-7 xl:top-10" : "top-0"}`}
       >
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-[#665BFF]/70 to-transparent" />
 
