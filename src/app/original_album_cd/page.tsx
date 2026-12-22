@@ -45,7 +45,7 @@ export default function OriginalAlbumCdPage() {
                   href={`/original_album_cd/${product.slug}`}
                   className="group overflow-hidden rounded-2xl border border-border bg-card/60 transition hover:border-cyan-500/40"
                 >
-                  <div className="relative aspect-square bg-surface">
+                  <div className="relative aspect-[4/3] bg-surface">
                     {image ? (
                       <Image
                         src={image}

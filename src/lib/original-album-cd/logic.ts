@@ -6,6 +6,7 @@ import {
   albumCdHasImage,
   slugifyAlbumCd,
   type AlbumCdCatalog,
+  type AlbumCdMockup,
   type AlbumCdProduct,
   type AlbumCdStatus,
   type AlbumCdWriteInput,
@@ -58,6 +59,7 @@ export function createAlbumCdProduct(
   const product: AlbumCdProduct = {
     id: randomAlbumCdId(),
     sourceKey,
+    designId: "",
     title: input.title,
     slug,
     shortDescription: input.shortDescription,
@@ -68,6 +70,7 @@ export function createAlbumCdProduct(
     originalImagePath: input.originalImagePath,
     originalThumbPath: input.originalThumbPath || input.originalImagePath,
     gallery: input.gallery.filter(Boolean),
+    mockups: [],
     alt: input.alt || input.title,
     seoTitle: input.seoTitle,
     seoDescription: input.seoDescription,
@@ -214,5 +217,76 @@ export function upsertImportedAlbumCdProduct(
     now,
     sourceKey,
   );
+  return { catalog: created.catalog, product: created.product, created: true };
+}
+
+export function upsertGeneratedAlbumCdProduct(
+  catalog: AlbumCdCatalog,
+  input: {
+    designId: string;
+    title: string;
+    slug: string;
+    shortDescription: string;
+    description: string;
+    alt: string;
+    mockups: AlbumCdMockup[];
+    publish: boolean;
+  },
+  now = new Date().toISOString(),
+): { catalog: AlbumCdCatalog; product: AlbumCdProduct; created: boolean } {
+  const next = cloneAlbumCdCatalog(catalog);
+  const sourceKey = `design:${input.designId}`;
+  const hero = input.mockups[0];
+  const second = input.mockups[1] ?? hero;
+  const gallery = input.mockups.slice(1).map((mockup) => mockup.imagePath);
+  const existing = next.products.find((product) => product.designId === input.designId || product.sourceKey === sourceKey);
+
+  if (existing) {
+    existing.designId = input.designId;
+    existing.sourceKey = sourceKey;
+    existing.mockups = input.mockups;
+    if (hero) {
+      existing.sampleImagePath = hero.imagePath;
+      existing.sampleThumbPath = hero.thumbPath;
+    }
+    if (second) {
+      existing.originalImagePath = second.imagePath;
+      existing.originalThumbPath = second.thumbPath;
+    }
+    existing.gallery = gallery;
+    existing.shortDescription = input.shortDescription;
+    existing.description = input.description;
+    existing.alt = input.alt || existing.alt;
+    existing.updatedAt = now;
+    if (input.publish && albumCdHasImage(existing) && existing.status !== "archived") {
+      applyStatus(existing, "published", now);
+    }
+    return { catalog: next, product: existing, created: false };
+  }
+
+  const created = createAlbumCdProduct(
+    next,
+    {
+      title: input.title,
+      slug: availableAlbumCdSlug(next, input.slug || input.title),
+      shortDescription: input.shortDescription,
+      description: input.description,
+      price: 0,
+      sampleImagePath: hero?.imagePath ?? "",
+      sampleThumbPath: hero?.thumbPath ?? "",
+      originalImagePath: second?.imagePath ?? "",
+      originalThumbPath: second?.thumbPath ?? "",
+      gallery,
+      alt: input.alt || input.title,
+      seoTitle: "",
+      seoDescription: "",
+      status: input.publish ? "published" : "draft",
+      sortOrder: next.products.length,
+    },
+    now,
+    sourceKey,
+  );
+  created.product.designId = input.designId;
+  created.product.mockups = input.mockups;
   return { catalog: created.catalog, product: created.product, created: true };
 }

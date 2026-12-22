@@ -1,10 +1,35 @@
 # Original album CD sources
 
-Place print masters for the hidden album-CD product line here. These files are not phone-case designs and not phone-case mockup templates.
+This folder holds two kinds of files for the hidden album-CD line:
 
-Do **not** put them in `designed-source/` or `mockup-templates/psd/`. Those folders feed the phone-case catalog and mockup pipeline.
+1. Jewel-case mockup templates (`Cd_Jewel_Case_*/*.psd`)
+2. Optional print/sample product folders with `sample.jpg` or `original.jpg`
 
-## Folder layout
+Do **not** put these files in `designed-source/` or `mockup-templates/psd/`. Those folders feed the phone-case catalog and phone mockup pipeline.
+
+## Jewel-case mockups
+
+The added Free CD Jewel Case PSDs are mockup templates, not finished products. Each PSD has Smart Objects named Cover / Back cover, CD, and Side.
+
+Prepare the templates locally:
+
+```bash
+npm run mockups:prepare-cd
+```
+
+Then place published phone-case designs onto those templates:
+
+```bash
+npm run mockups:generate-cd -- --design=aban
+npm run mockups:generate-cd -- --limit=5
+npm run mockups:generate-cd -- --all
+```
+
+Outputs go to `public/original-album-cd/mockups/{designSlug}/`. Admin can also generate from `/admin/original_album_cd`.
+
+Prepared stacks stay in `original-album-cd-source/prepared/` and are not served.
+
+## Print product folders
 
 One subfolder per product. The folder name becomes the source key.
 
@@ -17,19 +42,10 @@ original-album-cd-source/
     sample.jpg
 ```
 
-- `original.psd` / `original.jpg` — flat print artwork (poster, disc, case, insert).
-- `sample.psd` / `sample.jpg` — finished product photo.
-- If you only have a sample JPG, `sample.jpg` is enough.
-- PSD files stay local. The importer converts JPG/PNG/WebP companions; it does not open PSD files.
-
-## Import
-
 ```bash
 npm run convert:original-album-cd
 ```
 
-Outputs go to `public/original-album-cd/`. New products are registered as drafts in `data/original-album-cd-catalog.json`. Later imports add new folders as drafts and keep titles, prices, SEO, and publication status already saved in that catalog.
+Admin edits belong in `/admin/original_album_cd`.
 
-Admin edits belong in `/admin/original_album_cd`, not in this folder.
-
-**Do not commit PSD/JPG originals.** Only converted assets in `public/original-album-cd/` and the catalog JSON belong in git.
+**Do not commit PSD/JPG originals.** Converted assets in `public/original-album-cd/` and the catalog JSON belong in git.

@@ -5,14 +5,14 @@
   </g>
   
   <g id="camera-module">
-    <rect x="16.99" y="16.99" width="107.86" height="122.27" rx="22.9" ry="22.9" fill="#252530" stroke="#3a3a48" stroke-width="1"/>
+    <rect x="16.99" y="16.99" width="124.12" height="101.95" rx="19.95" ry="19.95" fill="#252530" stroke="#3a3a48" stroke-width="1"/>
     <g id="lenses">
-    <circle class="lens" cx="52.45" cy="49.5" r="22.53" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
-    <circle class="lens" cx="52.45" cy="90.13" r="15.88" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
-    <circle class="lens" cx="52.45" cy="122.64" r="12.19" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
-    <circle class="lens" cx="98.26" cy="50.24" r="11.82" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    <circle class="lens" cx="45.07" cy="45.07" r="16.99" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    <circle class="lens" cx="90.87" cy="45.07" r="19.58" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    <circle class="lens" cx="45.07" cy="90.87" r="11.82" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    <circle class="lens" cx="90.87" cy="90.87" r="11.82" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
     </g>
 
-    <rect x="90.13" y="87.18" width="15.51" height="15.51" rx="2" fill="#f5f5dc" opacity="0.85"/>
+    <rect x="123.38" y="61.32" width="13.3" height="13.3" rx="2" fill="#f5f5dc" opacity="0.85"/>
   </g>
 </svg>

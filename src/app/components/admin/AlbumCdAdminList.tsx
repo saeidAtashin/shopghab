@@ -32,6 +32,22 @@ export default function AlbumCdAdminList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [generateStatus, setGenerateStatus] = useState<{
+    prepared: number;
+    publishedDesigns: number;
+    generated: number;
+    missing: number;
+  } | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    void adminJson<{ prepared: number; publishedDesigns: number; generated: number; missing: number }>(
+      "/api/admin/original-album-cd/generate",
+    )
+      .then(setGenerateStatus)
+      .catch(() => setGenerateStatus(null));
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -56,7 +72,40 @@ export default function AlbumCdAdminList() {
     }, 250);
 
     return () => window.clearTimeout(timer);
-  }, [q, status, page]);
+  }, [q, status, page, refreshKey]);
+
+  async function generateFromPhoneDesigns(all: boolean) {
+    setGenerating(true);
+    setNotice("");
+    setError("");
+    try {
+      let remaining = all ? Number.POSITIVE_INFINITY : 1;
+      let written = 0;
+      let designs = 0;
+      while (remaining > 0) {
+        const body = await adminJson<{
+          report: { designs: number; written: number; errors: { slug: string; error: string }[] };
+          status: { prepared: number; publishedDesigns: number; generated: number; missing: number };
+        }>("/api/admin/original-album-cd/generate", {
+          method: "POST",
+          body: JSON.stringify({ limit: 5, publish: true }),
+        });
+        written += body.report.written;
+        designs += body.report.designs;
+        setGenerateStatus(body.status);
+        if (body.report.errors[0]) throw new Error(`${body.report.errors[0].slug}: ${body.report.errors[0].error}`);
+        if (!all || body.status.missing === 0 || body.report.designs === 0) break;
+        remaining -= 1;
+      }
+      setNotice(`${designs} طرح موبایل روی موکاپ سی‌دی ساخته شد (${written} تصویر).`);
+      setPage(1);
+      setRefreshKey((current) => current + 1);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "ساخت موکاپ سی‌دی انجام نشد");
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   async function changeStatus(product: AlbumCdProduct, next: AlbumCdStatus) {
     setNotice("");
@@ -84,6 +133,37 @@ export default function AlbumCdAdminList() {
           محصول جدید
         </Link>
       </div>
+
+      <section className="rounded-3xl border border-border bg-surface p-4">
+        <h2 className="font-bold">موکاپ از طرح‌های قاب موبایل</h2>
+        <p className="mt-2 text-sm text-muted">
+          طرح‌های منتشرشده قاب روی PSDهای قاب سی‌دی قرار می‌گیرند: جلد، دیسک و عطف.
+        </p>
+        {generateStatus ? (
+          <p className="mt-2 text-sm text-muted">
+            قالب آماده: {generateStatus.prepared} · طرح منتشرشده: {generateStatus.publishedDesigns} · ساخته‌شده:{" "}
+            {generateStatus.generated} · باقی‌مانده: {generateStatus.missing}
+          </p>
+        ) : null}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={generating}
+            onClick={() => void generateFromPhoneDesigns(false)}
+            className="rounded-2xl bg-cyan-500 px-4 py-2 text-sm font-bold text-black disabled:opacity-50"
+          >
+            {generating ? "در حال ساخت..." : "ساخت ۵ طرح بعدی"}
+          </button>
+          <button
+            type="button"
+            disabled={generating}
+            onClick={() => void generateFromPhoneDesigns(true)}
+            className="rounded-2xl border border-border px-4 py-2 text-sm disabled:opacity-50"
+          >
+            ساخت همه طرح‌های باقی‌مانده
+          </button>
+        </div>
+      </section>
 
       <form
         className="grid gap-3 md:grid-cols-2"

@@ -151,17 +151,42 @@ test("Galaxy A15 uses three isolated lenses, not the old dual template", () => {
   assert.ok(model.back!.camera.module.height > model.back!.camera.module.width);
 });
 
-test("Galaxy A53 uses a wide quad-camera island", () => {
+test("Galaxy A53 uses a tall quad-camera island with three matching left rings", () => {
   const back = PHONE_MODELS.find((item) => item.slug === "galaxy-a53")!.back!;
   assert.equal(back.camera.lenses.length, 4);
-  assert.ok(back.camera.module.width > 26);
-  assert.ok(Math.abs(back.camera.module.width - back.camera.module.height) < 8);
+  const left = back.camera.lenses.slice(0, 3);
+  assert.ok(Math.max(...left.map((lens) => lens.cx)) - Math.min(...left.map((lens) => lens.cx)) < 1);
+  assert.ok(Math.max(...left.map((lens) => lens.r)) - Math.min(...left.map((lens) => lens.r)) < 0.2);
+  assert.ok(back.camera.module.height > back.camera.module.width + 6);
 });
 
 test("Galaxy A56 uses a tall pill camera window", () => {
   const back = PHONE_MODELS.find((item) => item.slug === "galaxy-a56")!.back!;
   assert.equal(back.camera.lenses.length, 3);
   assert.ok(back.camera.module.height > back.camera.module.width + 12);
+});
+
+test("Galaxy A32 and A13 keep four isolated rings, not a square island", () => {
+  for (const slug of ["galaxy-a32", "galaxy-a13"]) {
+    const back = PHONE_MODELS.find((item) => item.slug === slug)!.back!;
+    assert.equal(back.camera.lenses.length, 4, slug);
+    const column = back.camera.lenses.slice(0, 3).map((lens) => lens.cx);
+    assert.ok(Math.max(...column) - Math.min(...column) < 1, slug);
+    assert.ok(back.camera.lenses[3]!.cx > column[0]! + 8, slug);
+    assert.ok(back.camera.module.height > back.camera.module.width, slug);
+  }
+});
+
+test("Galaxy A23 uses a quad island and A17 uses a pill island", () => {
+  const a23 = PHONE_MODELS.find((item) => item.slug === "galaxy-a23")!.back!;
+  const a17 = PHONE_MODELS.find((item) => item.slug === "galaxy-a17")!.back!;
+  const a07 = PHONE_MODELS.find((item) => item.slug === "galaxy-a07")!.back!;
+  assert.equal(a23.camera.lenses.length, 4);
+  assert.ok(a23.camera.module.width > 24);
+  assert.equal(a17.camera.lenses.length, 3);
+  assert.ok(a17.camera.module.height > a17.camera.module.width + 12);
+  assert.equal(a07.camera.lenses.length, 2);
+  assert.ok(a07.camera.module.height > a07.camera.module.width);
 });
 
 test("Galaxy S22 body width matches the official 70.6 mm size", () => {

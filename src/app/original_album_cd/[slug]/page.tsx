@@ -33,9 +33,11 @@ export default async function OriginalAlbumCdDetailPage({ params }: Props) {
   if (!product) notFound();
 
   const hero = albumCdHeroImage(product);
-  const extraImages = [product.originalImagePath, ...product.gallery].filter(
-    (path, index, list) => path && path !== hero && list.indexOf(path) === index,
-  );
+  const extraImages = [
+    ...product.mockups.map((mockup) => mockup.imagePath),
+    product.originalImagePath,
+    ...product.gallery,
+  ].filter((path, index, list) => path && path !== hero && list.indexOf(path) === index);
 
   return (
     <main
@@ -45,7 +47,7 @@ export default async function OriginalAlbumCdDetailPage({ params }: Props) {
     >
       <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2">
         <div className="space-y-4">
-          <div className="relative aspect-square overflow-hidden rounded-3xl border border-border bg-surface">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-border bg-surface">
             {hero ? (
               <Image
                 src={hero}

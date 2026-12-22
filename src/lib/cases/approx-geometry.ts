@@ -158,15 +158,18 @@ export function isolatedTriple(options: {
   lensR: number;
   spacing: number;
   flashSize: number;
+  lensRadii?: [number, number, number];
   cornerRadiusMm?: number;
   logo?: MmCircle;
 }): PhoneBackGeometry {
-  const cx = 5.2 + options.lensR + CASE_CLEARANCE_MM;
-  const top = 5.2 + options.lensR + CASE_CLEARANCE_MM;
-  const lenses: MmCircle[] = [0, 1, 2].map((index) => ({
+  const radii = options.lensRadii ?? [options.lensR, options.lensR, options.lensR];
+  const maxR = Math.max(...radii);
+  const cx = 5.2 + maxR + CASE_CLEARANCE_MM;
+  const top = 5.2 + radii[0] + CASE_CLEARANCE_MM;
+  const lenses: MmCircle[] = radii.map((r, index) => ({
     cx,
     cy: top + index * options.spacing,
-    r: options.lensR,
+    r,
   }));
   return buildApproxBack({
     slug: options.slug,
@@ -175,12 +178,49 @@ export function isolatedTriple(options: {
     cornerRadiusMm: options.cornerRadiusMm ?? 10,
     lenses,
     flash: {
-      x: cx + options.lensR + 2.4,
+      x: cx + maxR + 2.4,
       y: top + options.spacing * 0.45,
       width: options.flashSize,
       height: options.flashSize,
     },
     logo: options.logo,
+  });
+}
+
+/** Three stacked rings plus a smaller fourth lens and flash on the right, like A13/A32. */
+export function isolatedQuad(options: {
+  slug: string;
+  widthMm: number;
+  heightMm: number;
+  lensRadii: [number, number, number];
+  sideLensR: number;
+  spacing: number;
+  flashSize: number;
+  cornerRadiusMm?: number;
+}): PhoneBackGeometry {
+  const maxR = Math.max(...options.lensRadii);
+  const cx = 5.2 + maxR + CASE_CLEARANCE_MM;
+  const top = 5.2 + options.lensRadii[0] + CASE_CLEARANCE_MM;
+  const lenses: MmCircle[] = options.lensRadii.map((r, index) => ({
+    cx,
+    cy: top + index * options.spacing,
+    r,
+  }));
+  const sideCx = cx + maxR + options.sideLensR + 2.6;
+  const sideCy = top + options.spacing * 0.15;
+  lenses.push({ cx: sideCx, cy: sideCy, r: options.sideLensR });
+  return buildApproxBack({
+    slug: options.slug,
+    widthMm: options.widthMm,
+    heightMm: options.heightMm,
+    cornerRadiusMm: options.cornerRadiusMm ?? 10,
+    lenses,
+    flash: {
+      x: sideCx - options.flashSize / 2,
+      y: sideCy + options.sideLensR + 2.4,
+      width: options.flashSize,
+      height: options.flashSize,
+    },
   });
 }
 
@@ -222,7 +262,9 @@ export function pillIsland(options: {
   islandW: number;
   islandH: number;
   lensR: number;
+  lensRadii?: number[];
   lensCount?: 2 | 3;
+  flashSize?: number;
   cornerRadiusMm?: number;
 }): PhoneBackGeometry {
   const island: MmRect = {
@@ -233,14 +275,17 @@ export function pillIsland(options: {
     cornerRadius: options.islandW / 2,
   };
   const cx = island.x + island.width / 2;
-  const inset = options.lensR + 1.6;
-  const span = island.height - inset * 2;
   const count = options.lensCount ?? 3;
+  const radii =
+    options.lensRadii ?? Array.from({ length: count }, () => options.lensR);
+  const inset = Math.max(...radii) + 1.6;
+  const span = island.height - inset * 2;
   const lenses: MmCircle[] = Array.from({ length: count }, (_, index) => ({
     cx,
     cy: island.y + inset + (count === 1 ? 0 : (span * index) / (count - 1)),
-    r: options.lensR,
+    r: radii[index] ?? options.lensR,
   }));
+  const flashSize = options.flashSize ?? 3.4;
   return buildApproxBack({
     slug: options.slug,
     widthMm: options.widthMm,
@@ -249,28 +294,38 @@ export function pillIsland(options: {
     island,
     lenses,
     flash: {
-      x: island.x + island.width + 2.2,
-      y: island.y + 4.2,
-      width: 3.6,
-      height: 3.6,
+      x: island.x + island.width + 1.5,
+      y: island.y + 3.8,
+      width: flashSize,
+      height: flashSize,
     },
   });
 }
 
+/** A52-style island: three similar rings on the left, small lens and flash on the right. */
 export function quadIsland(options: {
   slug: string;
   widthMm: number;
   heightMm: number;
   island: number;
+  islandH?: number;
+  leftLensR?: number;
   cornerRadiusMm?: number;
 }): PhoneBackGeometry {
+  const islandW = options.island;
+  const islandH = options.islandH ?? options.island + 8.6;
+  const leftR = options.leftLensR ?? 5.5;
   const island: MmRect = {
-    x: 5.0,
-    y: 5.0,
-    width: options.island,
-    height: options.island + 2.4,
-    cornerRadius: 6.2,
+    x: 4.8,
+    y: 4.8,
+    width: islandW,
+    height: islandH,
+    cornerRadius: 4.6,
   };
+  const leftCx = island.x + leftR + 2.3;
+  const topCy = island.y + leftR + 2.2;
+  const gap = (islandH - (leftR + 2.2) * 2) / 2;
+  const rightCx = island.x + islandW - 6.2;
   return buildApproxBack({
     slug: options.slug,
     widthMm: options.widthMm,
@@ -278,17 +333,67 @@ export function quadIsland(options: {
     cornerRadiusMm: options.cornerRadiusMm ?? 10,
     island,
     lenses: [
-      { cx: island.x + 9.2, cy: island.y + 8.4, r: 6.1 },
-      { cx: island.x + 9.2, cy: island.y + 19.4, r: 4.3 },
-      { cx: island.x + 9.2, cy: island.y + 28.2, r: 3.3 },
-      { cx: island.x + 21.6, cy: island.y + 8.6, r: 3.2 },
+      { cx: leftCx, cy: topCy, r: leftR },
+      { cx: leftCx, cy: topCy + gap, r: leftR },
+      { cx: leftCx, cy: topCy + gap * 2, r: leftR },
+      { cx: rightCx, cy: topCy + 0.4, r: 3.1 },
     ],
     flash: {
-      x: island.x + 19.4,
-      y: island.y + 18.6,
-      width: 4.2,
-      height: 4.2,
+      x: rightCx - 1.9,
+      y: island.y + islandH - 7.4,
+      width: 3.8,
+      height: 3.8,
     },
+  });
+}
+
+/** Rounded-square 2x2 island. Flash sits beside the island on A12 and below it on A22. */
+export function gridIsland(options: {
+  slug: string;
+  widthMm: number;
+  heightMm: number;
+  island: number;
+  flashSide?: "right" | "below";
+  cornerRadiusMm?: number;
+}): PhoneBackGeometry {
+  const island: MmRect = {
+    x: 5.0,
+    y: 5.0,
+    width: options.island,
+    height: options.island,
+    cornerRadius: 5.4,
+  };
+  const inset = 7.2;
+  const far = options.island - inset;
+  const lenses: MmCircle[] = [
+    { cx: island.x + inset, cy: island.y + inset, r: 4.6 },
+    { cx: island.x + far, cy: island.y + inset, r: 5.3 },
+    { cx: island.x + inset, cy: island.y + far, r: 3.2 },
+    { cx: island.x + far, cy: island.y + far, r: 3.2 },
+  ];
+  const flashSide = options.flashSide ?? "right";
+  const flash =
+    flashSide === "below"
+      ? {
+          x: island.x + options.island / 2 - 1.8,
+          y: island.y + options.island + 1.6,
+          width: 3.6,
+          height: 3.6,
+        }
+      : {
+          x: island.x + options.island + 1.6,
+          y: island.y + options.island / 2 - 1.8,
+          width: 3.6,
+          height: 3.6,
+        };
+  return buildApproxBack({
+    slug: options.slug,
+    widthMm: options.widthMm,
+    heightMm: options.heightMm,
+    cornerRadiusMm: options.cornerRadiusMm ?? 10,
+    island,
+    lenses,
+    flash,
   });
 }
 

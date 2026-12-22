@@ -15,9 +15,16 @@ export const albumCdAssetPathSchema = z
     "مسیر تصویر باید داخل /original-album-cd/ باشد",
   );
 
+export const albumCdMockupSchema = z.object({
+  templateId: z.string(),
+  imagePath: albumCdAssetPathSchema,
+  thumbPath: albumCdAssetPathSchema,
+});
+
 export const albumCdProductSchema = z.object({
   id: z.string().min(1),
   sourceKey: z.string(),
+  designId: z.string().default(""),
   title: z.string(),
   slug: z.string(),
   shortDescription: z.string(),
@@ -28,6 +35,7 @@ export const albumCdProductSchema = z.object({
   originalImagePath: z.string(),
   originalThumbPath: z.string(),
   gallery: z.array(z.string()),
+  mockups: z.array(albumCdMockupSchema).default([]),
   alt: z.string(),
   seoTitle: z.string(),
   seoDescription: z.string(),
@@ -68,6 +76,7 @@ export const albumCdStatusPatchSchema = z
   .strict();
 
 export type AlbumCdStatus = z.infer<typeof albumCdStatusSchema>;
+export type AlbumCdMockup = z.infer<typeof albumCdMockupSchema>;
 export type AlbumCdProduct = z.infer<typeof albumCdProductSchema>;
 export type AlbumCdCatalog = z.infer<typeof albumCdCatalogSchema>;
 export type AlbumCdWriteInput = z.infer<typeof albumCdWriteSchema>;

@@ -11,6 +11,8 @@
     "setup:ghostscript": "powershell -ExecutionPolicy Bypass -File scripts/setup-ghostscript.ps1",
     "convert:designed": "npx tsx scripts/convert-designed-eps.ts",
     "convert:original-album-cd": "npx tsx scripts/convert-original-album-cd.ts",
+    "mockups:prepare-cd": "npx tsx scripts/prepare-album-cd-mockups.ts",
+    "mockups:generate-cd": "npx tsx scripts/generate-album-cd-mockups.ts",
     "catalog:sync": "npx tsx scripts/catalog-sync.ts",
     "catalog:seed": "npx tsx scripts/catalog-seed-taxonomy.ts",
     "catalog:seo": "npx tsx scripts/fill-catalog-seo.ts",

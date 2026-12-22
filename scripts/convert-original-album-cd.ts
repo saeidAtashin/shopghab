@@ -66,7 +66,9 @@ async function main(): Promise<void> {
     const samplePath = findImage(folderPath, IMAGE_NAMES.sample);
     const originalPath = findImage(folderPath, IMAGE_NAMES.original);
     if (!samplePath && !originalPath) {
-      console.warn(`${sourceKey}: no sample/original JPG, PNG, or WebP. Skipped. PSD files are kept as masters only.`);
+      console.warn(
+        `${sourceKey}: no sample/original JPG, PNG, or WebP. Skipped. Jewel-case PSDs are mockup templates; run npm run mockups:prepare-cd.`,
+      );
       skipped += 1;
       continue;
     }
