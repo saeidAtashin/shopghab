@@ -382,6 +382,17 @@ export default function CheckoutPageClient() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    subtotal: number;
+    discountAmount: number;
+    payable: number;
+  } | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponNotice, setCouponNotice] = useState<string | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+
   const receiptReaderRef = useRef<FileReader | null>(null);
 
   // Abort an unfinished receipt preview when the component unmounts.
@@ -516,6 +527,8 @@ export default function CheckoutPageClient() {
   const isCardToCard = paymentMethod === "card_to_card";
   const isTorobPay = paymentMethod === "torobpay";
   const isDigiPay = paymentMethod === "digipay";
+  const payable = isCardToCard && appliedCoupon ? appliedCoupon.payable : subtotal;
+  const discountAmount = isCardToCard && appliedCoupon ? appliedCoupon.discountAmount : 0;
   const [onlineOption, cardOption] = PAYMENT_OPTIONS;
   const visiblePaymentOptions: PaymentOption[] = [
     onlineOption,
@@ -538,6 +551,71 @@ export default function CheckoutPageClient() {
     () => items.reduce((total, item) => total + item.qty, 0),
     [items],
   );
+
+  useEffect(() => {
+    setAppliedCoupon(null);
+    setCouponNotice(null);
+  }, [items, phone]);
+
+  async function applyCoupon() {
+    setCouponError(null);
+    setCouponNotice(null);
+
+    if (!isCardToCard) {
+      setCouponError("کد تخفیف فعلاً فقط با پرداخت کارت‌به‌کارت قابل استفاده است.");
+      return;
+    }
+
+    if (!IRAN_MOBILE_CANONICAL.test(phone)) {
+      setCouponError("برای اعمال کد تخفیف ابتدا شماره موبایل معتبر را وارد کنید.");
+      document.getElementById("checkout-phone")?.focus();
+      return;
+    }
+
+    const code = couponInput.trim();
+    if (!code) {
+      setCouponError("کد تخفیف را وارد کنید.");
+      return;
+    }
+
+    setCouponBusy(true);
+    try {
+      const response = await fetch("/api/shop/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, phone, items }),
+      });
+      const result = (await response.json().catch(() => ({}))) as {
+        code?: string;
+        subtotal?: number;
+        discountAmount?: number;
+        payable?: number;
+        error?: string;
+      };
+      if (
+        !response.ok ||
+        !result.code ||
+        typeof result.discountAmount !== "number" ||
+        typeof result.payable !== "number" ||
+        typeof result.subtotal !== "number"
+      ) {
+        throw new Error(result.error || "کد تخفیف اعمال نشد.");
+      }
+      setAppliedCoupon({
+        code: result.code,
+        subtotal: result.subtotal,
+        discountAmount: result.discountAmount,
+        payable: result.payable,
+      });
+      setCouponInput(result.code);
+      setCouponNotice("کد تخفیف اعمال شد.");
+    } catch (error) {
+      setAppliedCoupon(null);
+      setCouponError(error instanceof Error ? error.message : "کد تخفیف اعمال نشد.");
+    } finally {
+      setCouponBusy(false);
+    }
+  }
 
   // ----------------------------------------------
   // Form Helpers
@@ -770,6 +848,10 @@ export default function CheckoutPageClient() {
 
       if (payload.note) {
         body.set("note", payload.note);
+      }
+
+      if (appliedCoupon?.code) {
+        body.set("couponCode", appliedCoupon.code);
       }
 
       const response = await fetch("/api/shop/card-orders", {
@@ -1215,6 +1297,12 @@ export default function CheckoutPageClient() {
                         onChange={() => {
                           setPaymentMethod(option.id);
                           setSubmitError(null);
+                          if (option.id !== "card_to_card" && (appliedCoupon || couponInput.trim())) {
+                            setAppliedCoupon(null);
+                            setCouponNotice("کد تخفیف فعلاً فقط با پرداخت کارت‌به‌کارت قابل استفاده است.");
+                          } else {
+                            setCouponNotice(null);
+                          }
                         }}
                         className="sr-only"
                       />
@@ -1270,7 +1358,7 @@ export default function CheckoutPageClient() {
                       </p>
 
                       <p className="mt-1 text-[11px] text-muted">
-                        مبلغ سفارش را به کارت زیر واریز کنید.
+                        مبلغ {formatToman(payable)} را به کارت زیر واریز کنید.
                       </p>
                     </div>
                   </div>
@@ -1455,6 +1543,48 @@ export default function CheckoutPageClient() {
                   </span>
                 </div>
 
+                <div className="space-y-3 rounded-xl border border-border bg-background/40 p-3">
+                  <p className="text-sm font-semibold text-foreground">کد تخفیف</p>
+                  <p className="text-[11px] leading-5 text-muted">
+                    کد تخفیف فعلاً فقط با پرداخت کارت‌به‌کارت اعمال می‌شود.
+                  </p>
+                  <div className="flex gap-2">
+                    <input
+                      id="checkout-coupon"
+                      value={couponInput}
+                      onChange={(event) => {
+                        setCouponInput(event.target.value.toUpperCase());
+                        setCouponError(null);
+                      }}
+                      placeholder="مثلاً FIRST10"
+                      dir="ltr"
+                      className={`${INPUT_CLASS} text-left`}
+                    />
+                    <button
+                      type="button"
+                      disabled={couponBusy || !isCardToCard}
+                      onClick={() => void applyCoupon()}
+                      className="shrink-0 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-black disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {couponBusy ? "..." : "اعمال"}
+                    </button>
+                  </div>
+                  {appliedCoupon ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedCoupon(null);
+                        setCouponNotice("کد تخفیف حذف شد.");
+                      }}
+                      className="text-xs text-muted underline"
+                    >
+                      حذف کد {appliedCoupon.code}
+                    </button>
+                  ) : null}
+                  {couponError ? <p className="text-xs text-red-400">{couponError}</p> : null}
+                  {couponNotice ? <p className="text-xs text-cyan-300">{couponNotice}</p> : null}
+                </div>
+
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted">جمع سفارش</span>
 
@@ -1462,6 +1592,15 @@ export default function CheckoutPageClient() {
                     {formatToman(subtotal)}
                   </span>
                 </div>
+
+                {discountAmount > 0 ? (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted">تخفیف</span>
+                    <span className="font-medium text-cyan-300">
+                      {formatToman(discountAmount)}
+                    </span>
+                  </div>
+                ) : null}
 
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted">هزینه ارسال</span>
@@ -1480,7 +1619,7 @@ export default function CheckoutPageClient() {
                     </span>
 
                     <span className="text-xl font-black text-cyan-400">
-                      {formatToman(subtotal)}
+                      {formatToman(payable)}
                     </span>
                   </div>
 

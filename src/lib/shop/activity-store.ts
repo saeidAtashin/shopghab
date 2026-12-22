@@ -31,6 +31,9 @@ type OrderDraft = {
   note?: string;
   items: CartLineItem[];
   amount: number;
+  subtotal?: number;
+  couponCode?: string;
+  discountAmount?: number;
   paymentMethod: PaymentMethod;
   status: ShopOrderStatus;
   receiptFile?: string;
@@ -118,6 +121,9 @@ function buildOrder(draft: OrderDraft, now = new Date()): ShopActivityOrder {
     note: draft.note,
     items: draft.items,
     amount: draft.amount,
+    subtotal: draft.subtotal,
+    couponCode: draft.couponCode,
+    discountAmount: draft.discountAmount,
     paymentMethod: draft.paymentMethod,
     status: draft.status,
     receiptFile: draft.receiptFile,

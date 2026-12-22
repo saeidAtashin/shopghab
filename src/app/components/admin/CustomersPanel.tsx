@@ -150,7 +150,15 @@ export default function CustomersPanel() {
                 <div key={order.id} className="rounded-2xl border border-border bg-background/40 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-black text-cyan-400">{order.orderCode}</p>
-                    <p className="text-sm text-foreground">{formatToman(order.amount)}</p>
+                    <div className="text-left">
+                      <p className="text-sm text-foreground">{formatToman(order.amount)}</p>
+                      {order.couponCode ? (
+                        <p className="mt-1 text-xs text-cyan-300">
+                          کد {order.couponCode}
+                          {typeof order.discountAmount === "number" ? ` · تخفیف ${formatToman(order.discountAmount)}` : ""}
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
                   <p className="mt-2 text-sm text-muted">
                     {METHOD_LABEL[order.paymentMethod]} · {STATUS_LABEL[order.status]} · {formatWhen(order.createdAt)}

@@ -1,6 +1,7 @@
 import { GLASSBACK_CASE_BACKS } from "../glassback/case-backs.generated";
 import { buildPhoneModel } from "../phone-back";
 import type { PhoneModel } from "../types";
+import { APPROX_CASE_BACKS } from "./approx-case-backs";
 import { getChassisTemplate, resolveChassisTemplate } from "./chassis-templates";
 
 function samsungModel(
@@ -14,6 +15,7 @@ function samsungModel(
   baseCanvasWidth?: number,
 ): PhoneModel {
   const measured = GLASSBACK_CASE_BACKS[slug];
+  const approx = APPROX_CASE_BACKS[slug];
   return buildPhoneModel({
     slug,
     brandSlug: "samsung",
@@ -22,7 +24,10 @@ function samsungModel(
     nameEn,
     widthMm,
     heightMm,
-    back: measured ?? resolveChassisTemplate(getChassisTemplate(templateSlug), widthMm, heightMm),
+    back:
+      measured ??
+      approx ??
+      resolveChassisTemplate(getChassisTemplate(templateSlug), widthMm, heightMm),
     baseCanvasWidth,
   });
 }
@@ -49,25 +54,25 @@ export const SAMSUNG_PHONE_MODELS: PhoneModel[] = [
   // Galaxy S22
   samsungModel("galaxy-s22-ultra", "galaxy-s", "گلکسی S22 Ultra", "Galaxy S22 Ultra", 77.9, 163.3, "galaxy-s-ultra-isolated", 290),
   samsungModel("galaxy-s22-plus", "galaxy-s", "گلکسی S22 Plus", "Galaxy S22 Plus", 75.8, 157.4, "galaxy-s-plus-vertical"),
-  samsungModel("galaxy-s22", "galaxy-s", "گلکسی S22", "Galaxy S22", 75.6, 146.0, "galaxy-s-base-vertical"),
+  samsungModel("galaxy-s22", "galaxy-s", "گلکسی S22", "Galaxy S22", 70.6, 146.0, "galaxy-s-base-vertical"),
 
   // Galaxy S21
   samsungModel("galaxy-s21-ultra", "galaxy-s", "گلکسی S21 Ultra", "Galaxy S21 Ultra", 75.6, 165.1, "galaxy-s-ultra-isolated", 290),
   samsungModel("galaxy-s21-plus", "galaxy-s", "گلکسی S21 Plus", "Galaxy S21 Plus", 75.6, 161.5, "galaxy-s-plus-vertical"),
-  samsungModel("galaxy-s21", "galaxy-s", "گلکسی S21", "Galaxy S21", 75.6, 151.7, "galaxy-s-base-vertical"),
+  samsungModel("galaxy-s21", "galaxy-s", "گلکسی S21", "Galaxy S21", 71.2, 151.7, "galaxy-s-base-vertical"),
   samsungModel("galaxy-s21-fe", "galaxy-s", "گلکسی S21 FE", "Galaxy S21 FE", 74.5, 155.7, "galaxy-s-plus-vertical"),
 
   // Galaxy A series
-  samsungModel("galaxy-a56", "galaxy-a", "گلکسی A56", "Galaxy A56", 77.4, 166.3, "galaxy-a-triple-vertical"),
+  samsungModel("galaxy-a56", "galaxy-a", "گلکسی A56", "Galaxy A56", 77.5, 162.2, "galaxy-a-triple-vertical"),
   samsungModel("galaxy-a55", "galaxy-a", "گلکسی A55", "Galaxy A55", 77.4, 161.1, "galaxy-a-triple-vertical"),
   samsungModel("galaxy-a54", "galaxy-a", "گلکسی A54", "Galaxy A54", 76.7, 158.2, "galaxy-a-triple-vertical", 275),
   samsungModel("galaxy-a53", "galaxy-a", "گلکسی A53", "Galaxy A53", 74.8, 159.6, "galaxy-a-triple-vertical"),
-  samsungModel("galaxy-a36", "galaxy-a", "گلکسی A36", "Galaxy A36", 77.6, 161.1, "galaxy-a-triple-vertical"),
+  samsungModel("galaxy-a36", "galaxy-a", "گلکسی A36", "Galaxy A36", 78.2, 162.9, "galaxy-a-triple-vertical"),
   samsungModel("galaxy-a35", "galaxy-a", "گلکسی A35", "Galaxy A35", 78.0, 161.7, "galaxy-a-triple-vertical"),
-  samsungModel("galaxy-a34", "galaxy-a", "گلکسی A34", "Galaxy A34", 78.0, 162.1, "galaxy-a-triple-vertical"),
+  samsungModel("galaxy-a34", "galaxy-a", "گلکسی A34", "Galaxy A34", 78.1, 161.3, "galaxy-a-triple-vertical"),
   samsungModel("galaxy-a33", "galaxy-a", "گلکسی A33", "Galaxy A33", 74.0, 159.7, "galaxy-a-triple-vertical"),
-  samsungModel("galaxy-a26", "galaxy-a", "گلکسی A26", "Galaxy A26", 77.5, 164.4, "galaxy-a-dual"),
-  samsungModel("galaxy-a25", "galaxy-a", "گلکسی A25", "Galaxy A25", 76.6, 161.0, "galaxy-a-dual"),
-  samsungModel("galaxy-a16", "galaxy-a", "گلکسی A16", "Galaxy A16", 77.4, 164.4, "galaxy-a-dual"),
+  samsungModel("galaxy-a26", "galaxy-a", "گلکسی A26", "Galaxy A26", 77.5, 164.0, "galaxy-a-dual"),
+  samsungModel("galaxy-a25", "galaxy-a", "گلکسی A25", "Galaxy A25", 76.5, 161.0, "galaxy-a-dual"),
+  samsungModel("galaxy-a16", "galaxy-a", "گلکسی A16", "Galaxy A16", 77.9, 164.4, "galaxy-a-dual"),
   samsungModel("galaxy-a15", "galaxy-a", "گلکسی A15", "Galaxy A15", 76.8, 160.1, "galaxy-a-dual"),
 ];

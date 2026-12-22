@@ -5,6 +5,7 @@ import { PHONE_MODELS } from "./brands.static";
 import { GLASSBACK_CASE_BACKS } from "./glassback/case-backs.generated";
 import { toCaseGeometry } from "./glassback/to-case-geometry";
 import { validateModelGeometry } from "./phone-back";
+import { APPROX_CASE_BACKS } from "./samsung/approx-case-backs";
 import { getSeriesForBrand } from "./series";
 import type { MmCircle, MmRect } from "./types";
 
@@ -68,6 +69,74 @@ test("measured case windows keep every camera inside one rectangle", () => {
     if (back.camera.flash) assert.ok(rectInside(back.camera.flash, module), `${slug} flash`);
     if (back.camera.lidar) assert.ok(circleInside(back.camera.lidar, module), `${slug} lidar`);
   }
+});
+
+test("approximate Samsung backs keep every camera inside one rectangle", () => {
+  const slugs = Object.keys(APPROX_CASE_BACKS);
+  assert.equal(slugs.length, 19);
+
+  for (const slug of slugs) {
+    const model = PHONE_MODELS.find((item) => item.slug === slug);
+    assert.ok(model, slug);
+    assert.equal(model.back?.chassisTemplate, `approx:${slug}`);
+    assert.deepEqual(validateModelGeometry(model), []);
+
+    const back = model.back!;
+    const module = back.camera.module;
+    assert.ok(module.x >= -0.05 && module.y >= -0.05, slug);
+    assert.ok(module.x + module.width <= model.widthMm + 0.05, slug);
+    assert.ok(module.y + module.height <= model.heightMm + 0.05, slug);
+    const shortSide = Math.min(module.width, module.height);
+    const longSide = Math.max(module.width, module.height);
+    assert.ok(module.cornerRadius! <= shortSide / 2 + 0.01, slug);
+    assert.ok(
+      longSide > shortSide + 1 || module.cornerRadius! < shortSide / 2 - 0.4,
+      `${slug} camera window is a circle`,
+    );
+
+    for (const lens of back.camera.lenses) {
+      assert.ok(circleInside(lens, module), `${slug} lens`);
+    }
+    if (back.camera.flash) assert.ok(rectInside(back.camera.flash, module), `${slug} flash`);
+    if (back.camera.lidar) assert.ok(circleInside(back.camera.lidar, module), `${slug} lidar`);
+  }
+});
+
+test("Galaxy A15 uses three isolated lenses, not the old dual template", () => {
+  const model = PHONE_MODELS.find((item) => item.slug === "galaxy-a15")!;
+  assert.equal(model.back?.camera.lenses.length, 3);
+  const xs = model.back!.camera.lenses.map((lens) => lens.cx);
+  assert.ok(Math.max(...xs) - Math.min(...xs) < 1);
+  assert.ok(model.back!.camera.module.height > model.back!.camera.module.width);
+});
+
+test("Galaxy A53 uses a wide quad-camera island", () => {
+  const back = PHONE_MODELS.find((item) => item.slug === "galaxy-a53")!.back!;
+  assert.equal(back.camera.lenses.length, 4);
+  assert.ok(back.camera.module.width > 26);
+  assert.ok(Math.abs(back.camera.module.width - back.camera.module.height) < 8);
+});
+
+test("Galaxy A56 uses a tall pill camera window", () => {
+  const back = PHONE_MODELS.find((item) => item.slug === "galaxy-a56")!.back!;
+  assert.equal(back.camera.lenses.length, 3);
+  assert.ok(back.camera.module.height > back.camera.module.width + 12);
+});
+
+test("Galaxy S22 body width matches the official 70.6 mm size", () => {
+  const model = PHONE_MODELS.find((item) => item.slug === "galaxy-s22")!;
+  assert.equal(model.widthMm, 70.6);
+  assert.equal(model.heightMm, 146.0);
+  assert.ok(model.back!.camera.module.width > 24);
+  assert.ok(Math.abs(model.back!.camera.module.width - model.back!.camera.module.height) < 6);
+});
+
+test("Galaxy S22 Ultra keeps four isolated rings like later Ultras", () => {
+  const back = PHONE_MODELS.find((item) => item.slug === "galaxy-s22-ultra")!.back!;
+  assert.equal(back.camera.lenses.length, 4);
+  const column = back.camera.lenses.slice(0, 3).map((lens) => lens.cx);
+  assert.ok(Math.max(...column) - Math.min(...column) < 1);
+  assert.ok(back.camera.module.height > back.camera.module.width);
 });
 
 test("Galaxy S25 uses one tall camera rectangle, not a side-by-side pair", () => {

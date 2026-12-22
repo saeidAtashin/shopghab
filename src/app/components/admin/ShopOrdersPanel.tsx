@@ -157,7 +157,15 @@ export default function ShopOrdersPanel() {
                     {order.customerPhone}
                   </p>
                 </div>
-                <p className="text-sm font-bold text-foreground">{formatToman(order.amount)}</p>
+                <div className="text-left">
+                  <p className="text-sm font-bold text-foreground">{formatToman(order.amount)}</p>
+                  {order.couponCode ? (
+                    <p className="mt-1 text-xs text-cyan-300">
+                      کد {order.couponCode}
+                      {typeof order.discountAmount === "number" ? ` · تخفیف ${formatToman(order.discountAmount)}` : ""}
+                    </p>
+                  ) : null}
+                </div>
               </div>
               <p className="mt-3 text-sm text-muted">
                 {METHOD_LABEL[order.paymentMethod]} · {STATUS_LABEL[order.status]} · {formatWhen(order.createdAt)}

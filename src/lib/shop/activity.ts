@@ -35,6 +35,9 @@ export type ShopActivityOrder = {
   note?: string;
   items: CartLineItem[];
   amount: number;
+  subtotal?: number;
+  couponCode?: string;
+  discountAmount?: number;
   paymentMethod: PaymentMethod;
   status: ShopOrderStatus;
   receiptFile?: string;

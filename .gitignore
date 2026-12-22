@@ -45,9 +45,10 @@ next-env.d.ts
 # uploads
 /public/uploads/
 
-# shop customers, orders, and payment receipts
+# shop customers, orders, payment receipts, and discount codes
 /data/shop-activity.json
 /data/receipts/
+/data/coupons.json
 
 # last good catalog, used when a sync cannot read or write the live file
 /data/design-catalog.cache.json

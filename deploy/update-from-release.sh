@@ -97,6 +97,9 @@ snapshot_runtime_data() {
   if [ -f "$source_dir/data/shop-activity.json" ]; then
     cp "$source_dir/data/shop-activity.json" "$RUNTIME/shop-activity.json"
   fi
+  if [ -f "$source_dir/data/coupons.json" ]; then
+    cp "$source_dir/data/coupons.json" "$RUNTIME/coupons.json"
+  fi
   if [ -d "$source_dir/data/receipts" ]; then
     mkdir -p "$RUNTIME/receipts"
     cp -a "$source_dir/data/receipts/." "$RUNTIME/receipts/"
@@ -145,6 +148,9 @@ restore_cached_runtime() {
   restore_server_highlights "$dest_dir"
   if [ -f "$RUNTIME/shop-activity.json" ]; then
     cp "$RUNTIME/shop-activity.json" "$dest_dir/data/shop-activity.json"
+  fi
+  if [ -f "$RUNTIME/coupons.json" ]; then
+    cp "$RUNTIME/coupons.json" "$dest_dir/data/coupons.json"
   fi
   if [ -d "$RUNTIME/receipts" ]; then
     mkdir -p "$dest_dir/data/receipts"
@@ -201,6 +207,9 @@ restore_runtime_files() {
   # removed them, so an order written during the pull is kept.
   if [ -f "$RUNTIME/shop-activity.json" ] && [ ! -f "$dest_dir/data/shop-activity.json" ]; then
     cp "$RUNTIME/shop-activity.json" "$dest_dir/data/shop-activity.json"
+  fi
+  if [ -f "$RUNTIME/coupons.json" ] && [ ! -f "$dest_dir/data/coupons.json" ]; then
+    cp "$RUNTIME/coupons.json" "$dest_dir/data/coupons.json"
   fi
   if [ -d "$RUNTIME/receipts" ] && [ ! -d "$dest_dir/data/receipts" ]; then
     mkdir -p "$dest_dir/data/receipts"

@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/admin/collections", label: "کالکشن‌ها" },
   { href: "/admin/landing", label: "لندینگ" },
   { href: "/admin/highlights", label: "هایلایت‌ها" },
+  { href: "/admin/coupons", label: "تخفیف‌ها" },
 ];
 
 export function AdminNav() {

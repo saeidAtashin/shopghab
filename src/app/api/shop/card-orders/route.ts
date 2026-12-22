@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { couponApplyError } from "@/lib/coupons/apply";
+import { redeemStoredCoupon, rollbackStoredCoupon } from "@/lib/coupons/store";
 import { orderFieldsError, parseOrderFields, receiptExtension } from "@/lib/shop/activity";
 import { createCardOrder } from "@/lib/shop/activity-store";
 import { notifyOrderPlaced } from "@/lib/sms/order-sms";
@@ -43,8 +45,35 @@ export async function POST(request: Request) {
     );
   }
 
+  const couponCode = typeof form.get("couponCode") === "string" ? String(form.get("couponCode")).trim() : "";
+  let redeemedCode = "";
+
   try {
-    const order = await createCardOrder(parsed, bytes, ext);
+    let draft: typeof parsed & {
+      subtotal: number;
+      couponCode?: string;
+      discountAmount?: number;
+    } = {
+      ...parsed,
+      subtotal: parsed.amount,
+    };
+
+    if (couponCode) {
+      const quote = await redeemStoredCoupon(couponCode, parsed.items, parsed.phone);
+      if (couponApplyError(quote)) {
+        return NextResponse.json({ error: quote.error }, { status: 400 });
+      }
+      redeemedCode = quote.code;
+      draft = {
+        ...parsed,
+        amount: quote.payable,
+        subtotal: quote.subtotal,
+        couponCode: quote.code,
+        discountAmount: quote.discountAmount,
+      };
+    }
+
+    const order = await createCardOrder(draft, bytes, ext);
     await notifyOrderPlaced({
       orderCode: order.orderCode,
       amount: order.amount,
@@ -57,6 +86,9 @@ export async function POST(request: Request) {
       amount: order.amount,
     });
   } catch (error) {
+    if (redeemedCode) {
+      await rollbackStoredCoupon(redeemedCode, parsed.phone).catch(() => undefined);
+    }
     console.error(error);
     return NextResponse.json({ error: "ثبت سفارش انجام نشد." }, { status: 500 });
   }
