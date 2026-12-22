@@ -94,6 +94,9 @@ snapshot_runtime_data() {
   if [ -f "$source_dir/data/highlights.json" ]; then
     cp "$source_dir/data/highlights.json" "$RUNTIME/highlights.json"
   fi
+  if [ -f "$source_dir/data/original-album-cd-catalog.json" ]; then
+    cp "$source_dir/data/original-album-cd-catalog.json" "$RUNTIME/original-album-cd-catalog.json"
+  fi
   if [ -f "$source_dir/data/shop-activity.json" ]; then
     cp "$source_dir/data/shop-activity.json" "$RUNTIME/shop-activity.json"
   fi
@@ -115,6 +118,10 @@ snapshot_runtime_data() {
   if [ -d "$source_dir/public/highlights" ]; then
     mkdir -p "$RUNTIME/highlights-media"
     cp -a "$source_dir/public/highlights/." "$RUNTIME/highlights-media/"
+  fi
+  if [ -d "$source_dir/public/original-album-cd" ]; then
+    mkdir -p "$RUNTIME/original-album-cd-media"
+    cp -a "$source_dir/public/original-album-cd/." "$RUNTIME/original-album-cd-media/"
   fi
 }
 
@@ -145,7 +152,11 @@ restore_cached_runtime() {
   if [ -f "$RUNTIME/highlights.json" ]; then
     cp "$RUNTIME/highlights.json" "$dest_dir/data/highlights.json"
   fi
+  if [ -f "$RUNTIME/original-album-cd-catalog.json" ]; then
+    cp "$RUNTIME/original-album-cd-catalog.json" "$dest_dir/data/original-album-cd-catalog.json"
+  fi
   restore_server_highlights "$dest_dir"
+  restore_server_album_cd "$dest_dir"
   if [ -f "$RUNTIME/shop-activity.json" ]; then
     cp "$RUNTIME/shop-activity.json" "$dest_dir/data/shop-activity.json"
   fi
@@ -192,6 +203,16 @@ restore_server_highlights() {
   cp -a "$RUNTIME/highlights-media/." "$dest_dir/public/highlights/"
 }
 
+restore_server_album_cd() {
+  local dest_dir="$1"
+  if [ ! -d "$RUNTIME/original-album-cd-media" ]; then
+    return 0
+  fi
+  # Admin album-CD uploads may exist only on the VPS.
+  mkdir -p "$dest_dir/public/original-album-cd"
+  cp -a "$RUNTIME/original-album-cd-media/." "$dest_dir/public/original-album-cd/"
+}
+
 restore_runtime_files() {
   local dest_dir="$1"
   mkdir -p "$dest_dir/data"
@@ -201,6 +222,9 @@ restore_runtime_files() {
   fi
   if [ -f "$RUNTIME/highlights.json" ]; then
     cp "$RUNTIME/highlights.json" "$dest_dir/data/highlights.json"
+  fi
+  if [ -f "$RUNTIME/original-album-cd-catalog.json" ]; then
+    cp "$RUNTIME/original-album-cd-catalog.json" "$dest_dir/data/original-album-cd-catalog.json"
   fi
   # Customers, orders, and receipts are not in git. A reset leaves them in
   # place; a fresh clone does not. Copy the snapshot only when the update
@@ -264,6 +288,7 @@ restore_runtime_files "$APP_DIR"
 restore_server_mockups "$APP_DIR"
 restore_server_edits "$APP_DIR"
 restore_server_highlights "$APP_DIR"
+restore_server_album_cd "$APP_DIR"
 ensure_prepared_templates
 merge_live_catalog "$APP_DIR"
 mkdir -p "$APP_DIR/mockup-templates/prepared" "$APP_DIR/public/designed/mockups" "$APP_DIR/public/designed/edits"

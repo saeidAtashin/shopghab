@@ -27,6 +27,7 @@ services:
       - ./mockup-templates:/app/mockup-templates:ro
       - ./public/designed/mockups:/app/public/designed/mockups
       - ./public/designed/edits:/app/public/designed/edits
+      - ./public/original-album-cd:/app/public/original-album-cd
 
     healthcheck:
       test:

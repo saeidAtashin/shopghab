@@ -61,6 +61,10 @@ next-env.d.ts
 /designed-source/*
 !/designed-source/README.md
 
+# original album CD print sources (PSD/JPG — not served on web)
+/original-album-cd-source/*
+!/original-album-cd-source/README.md
+
 # phone-case mockup masters and prepared stacks (never served)
 /mockup-templates/psd/*
 !/mockup-templates/psd/.gitkeep

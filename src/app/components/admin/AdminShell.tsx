@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/admin", label: "سفارش‌ها" },
   { href: "/admin/customers", label: "کاربران" },
   { href: "/admin/designs", label: "طرح‌ها" },
+  { href: "/admin/original_album_cd", label: "آلبوم سی‌دی" },
   { href: "/admin/categories", label: "دسته‌ها" },
   { href: "/admin/attributes", label: "ویژگی‌ها" },
   { href: "/admin/collections", label: "کالکشن‌ها" },
