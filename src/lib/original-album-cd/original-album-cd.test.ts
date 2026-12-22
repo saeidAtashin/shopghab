@@ -14,7 +14,7 @@ import {
   upsertImportedAlbumCdProduct,
 } from "./logic";
 import { albumCdSlotId, albumCdTemplateId } from "./mockup-types";
-import { albumCdWriteSchema, parseAlbumCdCatalog } from "./schema";
+import { albumCdGalleryImages, albumCdWriteSchema, parseAlbumCdCatalog } from "./schema";
 
 function writeInput(overrides: Partial<ReturnType<typeof albumCdWriteSchema.parse>> = {}) {
   return albumCdWriteSchema.parse({
@@ -59,6 +59,37 @@ test("jewel-case slot names map to cover, disc, and spine", () => {
   assert.equal(albumCdSlotId("CD"), "cd");
   assert.equal(albumCdSlotId("Side"), "side");
   assert.equal(albumCdTemplateId("Cd_Jewel_Case_1"), "cd-jewel-case-1");
+});
+
+test("gallery lists the hero and remaining mockups once", () => {
+  const generated = upsertGeneratedAlbumCdProduct(emptyAlbumCdCatalog(), {
+    designId: "dsn_1",
+    title: "آبان",
+    slug: "aban",
+    shortDescription: "طرح آبان",
+    description: "چاپ روی سی‌دی",
+    alt: "آبان",
+    mockups: [
+      {
+        templateId: "cd-jewel-case-1",
+        imagePath: "/original-album-cd/mockups/aban/cd-jewel-case-1.webp",
+        thumbPath: "/original-album-cd/mockups/aban/cd-jewel-case-1.thumb.webp",
+      },
+      {
+        templateId: "cd-jewel-case-2",
+        imagePath: "/original-album-cd/mockups/aban/cd-jewel-case-2.webp",
+        thumbPath: "/original-album-cd/mockups/aban/cd-jewel-case-2.thumb.webp",
+      },
+    ],
+    publish: true,
+  });
+  assert.deepEqual(
+    albumCdGalleryImages(generated.product).map((frame) => frame.src),
+    [
+      "/original-album-cd/mockups/aban/cd-jewel-case-1.webp",
+      "/original-album-cd/mockups/aban/cd-jewel-case-2.webp",
+    ],
+  );
 });
 
 test("generated mockups publish a product linked to the phone design", () => {

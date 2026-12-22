@@ -102,6 +102,20 @@ export function albumCdHasImage(product: AlbumCdProduct): boolean {
   return Boolean(albumCdHeroImage(product));
 }
 
+export function albumCdGalleryImages(product: AlbumCdProduct): { src: string; thumb: string }[] {
+  const frames: { src: string; thumb: string }[] = [];
+  const add = (src: string, thumb?: string) => {
+    if (!src || frames.some((frame) => frame.src === src)) return;
+    frames.push({ src, thumb: thumb || src });
+  };
+
+  add(albumCdHeroImage(product), albumCdHeroThumb(product));
+  for (const mockup of product.mockups) add(mockup.imagePath, mockup.thumbPath);
+  add(product.originalImagePath, product.originalThumbPath);
+  for (const path of product.gallery) add(path);
+  return frames;
+}
+
 export function slugifyAlbumCd(value: string): string {
   return value
     .trim()
