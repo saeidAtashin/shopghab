@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 280 598" xmlns="http://www.w3.org/2000/svg">
   <g id="body">
-    <rect x="0" y="0" width="280" height="598" rx="39.2" ry="39.2" fill="#1a1a22"/>
+    <rect x="0" y="0" width="280" height="598" rx="39.16" ry="39.16" fill="#1a1a22"/>
   </g>
   
   <g id="camera-module">
-    <rect x="15.4" y="16.75" width="84" height="117.6" rx="15.4" ry="15.4" fill="#252530" stroke="#3a3a48" stroke-width="1"/>
+    <rect x="18.01" y="18.01" width="133.93" height="133.93" rx="28.2" ry="28.2" fill="#252530" stroke="#3a3a48" stroke-width="1"/>
     <g id="lenses">
-    <circle class="lens" cx="40.6" cy="32.91" r="9.52" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
-    <circle class="lens" cx="40.6" cy="56.85" r="9.52" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
-    <circle class="lens" cx="40.6" cy="80.78" r="9.52" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    <circle class="lens" cx="60.31" cy="61.09" r="24.28" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    <circle class="lens" cx="108.87" cy="61.09" r="20.36" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    <circle class="lens" cx="60.31" cy="108.08" r="21.15" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
     </g>
 
-    <rect x="68.6" y="32.91" width="10.08" height="10.08" rx="2" fill="#f5f5dc" opacity="0.85"/>
+    <rect x="114.35" y="113.57" width="14.1" height="14.1" rx="2" fill="#f5f5dc" opacity="0.85"/>
   </g>
 </svg>

@@ -5,7 +5,10 @@ import { PHONE_MODELS } from "./brands.static";
 import { GLASSBACK_CASE_BACKS } from "./glassback/case-backs.generated";
 import { toCaseGeometry } from "./glassback/to-case-geometry";
 import { validateModelGeometry } from "./phone-back";
+import { APPLE_APPROX_CASE_BACKS } from "./apple/approx-case-backs";
+import { HUAWEI_APPROX_CASE_BACKS } from "./huawei/approx-case-backs";
 import { APPROX_CASE_BACKS } from "./samsung/approx-case-backs";
+import { XIAOMI_APPROX_CASE_BACKS } from "./xiaomi/approx-case-backs";
 import { getSeriesForBrand } from "./series";
 import type { MmCircle, MmRect } from "./types";
 
@@ -71,9 +74,16 @@ test("measured case windows keep every camera inside one rectangle", () => {
   }
 });
 
-test("approximate Samsung backs keep every camera inside one rectangle", () => {
-  const slugs = Object.keys(APPROX_CASE_BACKS);
-  assert.equal(slugs.length, 19);
+const ALL_APPROX_CASE_BACKS = {
+  ...APPROX_CASE_BACKS,
+  ...APPLE_APPROX_CASE_BACKS,
+  ...XIAOMI_APPROX_CASE_BACKS,
+  ...HUAWEI_APPROX_CASE_BACKS,
+};
+
+test("approximate phone backs keep every camera inside one window", () => {
+  const slugs = Object.keys(ALL_APPROX_CASE_BACKS);
+  assert.ok(slugs.length >= 80);
 
   for (const slug of slugs) {
     const model = PHONE_MODELS.find((item) => item.slug === slug);
@@ -89,16 +99,47 @@ test("approximate Samsung backs keep every camera inside one rectangle", () => {
     const shortSide = Math.min(module.width, module.height);
     const longSide = Math.max(module.width, module.height);
     assert.ok(module.cornerRadius! <= shortSide / 2 + 0.01, slug);
-    assert.ok(
-      longSide > shortSide + 1 || module.cornerRadius! < shortSide / 2 - 0.4,
-      `${slug} camera window is a circle`,
-    );
+    const circularIsland = /ultra|pura-|mate-|p50|note-1[35]-pro|poco-x[67]-pro/.test(slug);
+    if (!circularIsland) {
+      assert.ok(
+        longSide > shortSide + 1 || module.cornerRadius! < shortSide / 2 - 0.4,
+        `${slug} camera window is a circle`,
+      );
+    }
 
     for (const lens of back.camera.lenses) {
       assert.ok(circleInside(lens, module), `${slug} lens`);
     }
     if (back.camera.flash) assert.ok(rectInside(back.camera.flash, module), `${slug} flash`);
     if (back.camera.lidar) assert.ok(circleInside(back.camera.lidar, module), `${slug} lidar`);
+  }
+});
+
+test("every catalog phone except the generic fallback has measured or approximate geometry", () => {
+  for (const model of PHONE_MODELS) {
+    if (model.brandSlug === "other") continue;
+    const template = model.back?.chassisTemplate ?? "";
+    assert.ok(
+      template.startsWith("glassback:") || template.startsWith("approx:"),
+      `${model.slug} still uses ${template}`,
+    );
+    assert.deepEqual(validateModelGeometry(model), []);
+  }
+});
+
+test("catalog includes the newly added popular models", () => {
+  for (const slug of [
+    "galaxy-a52",
+    "galaxy-a14",
+    "galaxy-s20-fe",
+    "iphone-16e",
+    "iphone-17e",
+    "xiaomi-17-ultra",
+    "redmi-note-15-pro",
+    "pura-80-ultra",
+    "nova-14-pro",
+  ]) {
+    assert.ok(PHONE_MODELS.some((model) => model.slug === slug), slug);
   }
 });
 

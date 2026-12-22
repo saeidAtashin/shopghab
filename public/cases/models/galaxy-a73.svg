@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 280 602" xmlns="http://www.w3.org/2000/svg">
+  <g id="body">
+    <rect x="0" y="0" width="280" height="602" rx="36.79" ry="36.79" fill="#1a1a22"/>
+  </g>
+  
+  <g id="camera-module">
+    <rect x="16.93" y="16.93" width="114.8" height="123.63" rx="22.81" ry="22.81" fill="#252530" stroke="#3a3a48" stroke-width="1"/>
+    <g id="lenses">
+    <circle class="lens" cx="52.25" cy="49.3" r="22.44" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    <circle class="lens" cx="52.25" cy="89.78" r="15.82" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    <circle class="lens" cx="52.25" cy="122.16" r="12.14" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    <circle class="lens" cx="97.87" cy="50.04" r="11.77" fill="#0d0d12" stroke="#333340" stroke-width="1"/>
+    </g>
+
+    <rect x="89.78" y="86.83" width="15.45" height="15.45" rx="2" fill="#f5f5dc" opacity="0.85"/>
+  </g>
+</svg>
