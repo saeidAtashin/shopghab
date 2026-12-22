@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 290 608" xmlns="http://www.w3.org/2000/svg">
   <g id="body">
-    <rect x="0" y="0" width="290" height="608" rx="18.61" ry="18.61" fill="#1a1a22"/>
+    <rect x="0" y="0" width="290" height="608" rx="7.45" ry="7.45" fill="#1a1a22"/>
   </g>
   
   <g id="camera-module">

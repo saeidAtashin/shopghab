@@ -233,36 +233,44 @@ function quadIsland(options: {
   });
 }
 
-function contourSquare(options: {
+function contourTriple(options: {
   slug: string;
   widthMm: number;
   heightMm: number;
-  island: number;
+  islandW: number;
+  islandH: number;
+  lensRadii: [number, number, number];
+  flashSize: number;
   cornerRadiusMm: number;
 }): PhoneBackGeometry {
   const island: MmRect = {
-    x: 5.0,
-    y: 5.0,
-    width: options.island,
-    height: options.island,
-    cornerRadius: 5.4,
+    x: 1.1,
+    y: 1.2,
+    width: options.islandW,
+    height: options.islandH,
+    cornerRadius: 8.2,
   };
+  const cx = island.x + island.width / 2;
+  const topPad = options.lensRadii[0] + 2.1;
+  const bottomPad = options.lensRadii[2] + 2.1;
+  const span = island.height - topPad - bottomPad;
+  const lenses: MmCircle[] = options.lensRadii.map((r, index) => ({
+    cx,
+    cy: island.y + topPad + (span * index) / 2,
+    r,
+  }));
   return buildApproxBack({
     slug: options.slug,
     widthMm: options.widthMm,
     heightMm: options.heightMm,
     cornerRadiusMm: options.cornerRadiusMm,
     island,
-    lenses: [
-      { cx: island.x + 9.0, cy: island.y + 9.0, r: 6.3 },
-      { cx: island.x + 9.0, cy: island.y + 20.4, r: 5.2 },
-      { cx: island.x + 20.2, cy: island.y + 9.0, r: 4.4 },
-    ],
+    lenses,
     flash: {
-      x: island.x + 18.0,
-      y: island.y + 18.4,
-      width: 4.2,
-      height: 4.2,
+      x: island.x + island.width + 1.7,
+      y: island.y + 3.6,
+      width: options.flashSize,
+      height: options.flashSize,
     },
   });
 }
@@ -364,7 +372,7 @@ export const APPROX_CASE_BACKS: Record<string, PhoneBackGeometry> = {
     slug: "galaxy-s22-ultra",
     widthMm: 77.9,
     heightMm: 163.3,
-    cornerRadiusMm: 5,
+    cornerRadiusMm: 2.0,
     lenses: [
       { cx: 14.4, cy: 12.2, r: 7.4 },
       { cx: 14.3, cy: 30.2, r: 7.4 },
@@ -374,18 +382,24 @@ export const APPROX_CASE_BACKS: Record<string, PhoneBackGeometry> = {
     flash: { x: 29.5, y: 19.2, width: 3.9, height: 3.9 },
     lidar: { cx: 31.4, cy: 12.0, r: 4.8 },
   }),
-  "galaxy-s22-plus": contourSquare({
+  "galaxy-s22-plus": contourTriple({
     slug: "galaxy-s22-plus",
     widthMm: 75.8,
     heightMm: 157.4,
-    island: 30.2,
+    islandW: 21.6,
+    islandH: 49.7,
+    lensRadii: [5.5, 6.6, 5.3],
+    flashSize: 4.0,
     cornerRadiusMm: 10,
   }),
-  "galaxy-s22": contourSquare({
+  "galaxy-s22": contourTriple({
     slug: "galaxy-s22",
     widthMm: 70.6,
     heightMm: 146.0,
-    island: 28.2,
+    islandW: 21.3,
+    islandH: 49.6,
+    lensRadii: [5.4, 6.5, 5.2],
+    flashSize: 3.9,
     cornerRadiusMm: 10,
   }),
   "galaxy-s21-ultra": buildApproxBack({
@@ -393,36 +407,44 @@ export const APPROX_CASE_BACKS: Record<string, PhoneBackGeometry> = {
     widthMm: 75.6,
     heightMm: 165.1,
     cornerRadiusMm: 9.2,
-    island: { x: 4.4, y: 4.6, width: 38.6, height: 50.4, cornerRadius: 8.4 },
+    island: { x: 0.5, y: 0.5, width: 37.4, height: 54.2, cornerRadius: 9.0 },
     lenses: [
-      { cx: 16.2, cy: 16.4, r: 8.1 },
-      { cx: 16.0, cy: 34.6, r: 6.2 },
-      { cx: 32.4, cy: 15.8, r: 5.1 },
-      { cx: 32.6, cy: 28.4, r: 5.0 },
-      { cx: 32.2, cy: 41.2, r: 4.4 },
+      { cx: 13.6, cy: 12.4, r: 5.5 },
+      { cx: 13.8, cy: 27.2, r: 8.3 },
+      { cx: 13.6, cy: 43.6, r: 6.5 },
+      { cx: 29.8, cy: 43.4, r: 5.3 },
     ],
-    flash: { x: 29.6, y: 46.2, width: 4.4, height: 4.4 },
-    lidar: { cx: 16.2, cy: 46.4, r: 3.4 },
+    flash: { x: 27.6, y: 25.4, width: 4.3, height: 4.3 },
+    lidar: { cx: 29.8, cy: 12.2, r: 3.4 },
   }),
-  "galaxy-s21-plus": contourSquare({
+  "galaxy-s21-plus": contourTriple({
     slug: "galaxy-s21-plus",
     widthMm: 75.6,
     heightMm: 161.5,
-    island: 29.6,
+    islandW: 22.0,
+    islandH: 50.4,
+    lensRadii: [5.6, 6.0, 5.8],
+    flashSize: 4.0,
     cornerRadiusMm: 10,
   }),
-  "galaxy-s21": contourSquare({
+  "galaxy-s21": contourTriple({
     slug: "galaxy-s21",
     widthMm: 71.2,
     heightMm: 151.7,
-    island: 28.0,
+    islandW: 21.5,
+    islandH: 49.8,
+    lensRadii: [5.5, 5.9, 5.7],
+    flashSize: 3.9,
     cornerRadiusMm: 10,
   }),
-  "galaxy-s21-fe": contourSquare({
+  "galaxy-s21-fe": contourTriple({
     slug: "galaxy-s21-fe",
     widthMm: 74.5,
     heightMm: 155.7,
-    island: 28.2,
+    islandW: 21.2,
+    islandH: 48.8,
+    lensRadii: [5.3, 5.8, 5.2],
+    flashSize: 3.8,
     cornerRadiusMm: 10,
   }),
 };

@@ -127,8 +127,47 @@ test("Galaxy S22 body width matches the official 70.6 mm size", () => {
   const model = PHONE_MODELS.find((item) => item.slug === "galaxy-s22")!;
   assert.equal(model.widthMm, 70.6);
   assert.equal(model.heightMm, 146.0);
-  assert.ok(model.back!.camera.module.width > 24);
-  assert.ok(Math.abs(model.back!.camera.module.width - model.back!.camera.module.height) < 6);
+  assert.equal(model.back!.camera.lenses.length, 3);
+  const xs = model.back!.camera.lenses.map((lens) => lens.cx);
+  assert.ok(Math.max(...xs) - Math.min(...xs) < 1);
+  assert.ok(model.back!.camera.module.height > model.back!.camera.module.width + 12);
+});
+
+test("Galaxy S21 and S21 FE use a tall vertical camera stack, not a square island", () => {
+  for (const slug of ["galaxy-s21", "galaxy-s21-plus", "galaxy-s21-fe", "galaxy-s22-plus"]) {
+    const back = PHONE_MODELS.find((item) => item.slug === slug)!.back!;
+    assert.equal(back.camera.lenses.length, 3, slug);
+    const xs = back.camera.lenses.map((lens) => lens.cx);
+    assert.ok(Math.max(...xs) - Math.min(...xs) < 1, slug);
+    assert.ok(back.camera.module.height > back.camera.module.width + 12, slug);
+  }
+});
+
+test("Galaxy S21 Ultra keeps a wide contour camera window", () => {
+  const back = PHONE_MODELS.find((item) => item.slug === "galaxy-s21-ultra")!.back!;
+  assert.equal(back.camera.lenses.length, 4);
+  assert.ok(back.camera.module.width > 30);
+  assert.ok(back.camera.module.x < 3);
+  assert.ok(back.camera.lidar);
+  const left = back.camera.lenses.filter((lens) => lens.cx < 20).sort((a, b) => a.cy - b.cy);
+  const right = back.camera.lenses.filter((lens) => lens.cx >= 20);
+  assert.equal(left.length, 3);
+  assert.equal(right.length, 1);
+  assert.ok(left[1]!.r > left[0]!.r);
+  assert.ok(left[2]!.r > left[0]!.r);
+  assert.ok(back.camera.lidar!.cy < back.camera.flash!.y);
+  assert.ok(back.camera.flash!.y < right[0]!.cy);
+});
+
+test("Galaxy S23 FE and S24 FE match official body sizes", () => {
+  const s23fe = PHONE_MODELS.find((item) => item.slug === "galaxy-s23-fe")!;
+  const s24fe = PHONE_MODELS.find((item) => item.slug === "galaxy-s24-fe")!;
+  assert.equal(s23fe.widthMm, 76.5);
+  assert.equal(s23fe.heightMm, 158.0);
+  assert.equal(s24fe.widthMm, 77.3);
+  assert.equal(s24fe.heightMm, 162.0);
+  assert.deepEqual(validateModelGeometry(s23fe), []);
+  assert.deepEqual(validateModelGeometry(s24fe), []);
 });
 
 test("Galaxy S22 Ultra keeps four isolated rings like later Ultras", () => {

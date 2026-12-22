@@ -80,13 +80,13 @@ export const GLASSBACK_CASE_BACKS: Record<string, PhoneBackGeometry> = {
     },
   "galaxy-s24-fe": {
       chassisTemplate: "glassback:galaxy-s24-fe",
-      cornerRadiusMm: 9.35,
+      cornerRadiusMm: 9.18,
       camera: {
-        module: { x: 5.79, y: 5.09, width: 26.31, height: 51.61, cornerRadius: 3 },
-        lenses: [{ cx: 14.4, cy: 13.7, r: 7.4 }, { cx: 14.4, cy: 30.9, r: 7.4 }, { cx: 14.4, cy: 48.1, r: 7.4 }],
-        flash: { x: 25.69, y: 19.69, width: 5.21, height: 5.21 },
+        module: { x: 5.44, y: 5.09, width: 26.31, height: 51.61, cornerRadius: 3 },
+        lenses: [{ cx: 14.05, cy: 13.7, r: 7.4 }, { cx: 14.05, cy: 30.9, r: 7.4 }, { cx: 14.05, cy: 48.1, r: 7.4 }],
+        flash: { x: 25.34, y: 19.69, width: 5.21, height: 5.21 },
       },
-      printSafeInsetMm: { top: 8.1, right: 3.12, bottom: 9.72, left: 3.12 },
+      printSafeInsetMm: { top: 8.1, right: 3.09, bottom: 9.72, left: 3.09 },
     },
   "galaxy-s23-ultra": {
       chassisTemplate: "glassback:galaxy-s23-ultra",
@@ -121,13 +121,13 @@ export const GLASSBACK_CASE_BACKS: Record<string, PhoneBackGeometry> = {
     },
   "galaxy-s23-fe": {
       chassisTemplate: "glassback:galaxy-s23-fe",
-      cornerRadiusMm: 11.3,
+      cornerRadiusMm: 10.3,
       camera: {
-        module: { x: 5.6, y: 7.6, width: 23.41, height: 47.7, cornerRadius: 3 },
-        lenses: [{ cx: 13.4, cy: 15.4, r: 6.6 }, { cx: 13.4, cy: 31.4, r: 6.6 }, { cx: 13.4, cy: 47.5, r: 6.6 }],
-        flash: { x: 23.8, y: 21.5, width: 4.01, height: 4.01 },
+        module: { x: 5.6, y: 5.6, width: 23.41, height: 47.7, cornerRadius: 3 },
+        lenses: [{ cx: 13.4, cy: 13.4, r: 6.6 }, { cx: 13.4, cy: 29.4, r: 6.6 }, { cx: 13.4, cy: 45.5, r: 6.6 }],
+        flash: { x: 23.8, y: 19.5, width: 4.01, height: 4.01 },
       },
-      printSafeInsetMm: { top: 8.1, right: 3.06, bottom: 9.72, left: 3.06 },
+      printSafeInsetMm: { top: 7.9, right: 3.06, bottom: 9.48, left: 3.06 },
     },
   "iphone-17-pro-max": {
       chassisTemplate: "glassback:iphone-17-pro-max",

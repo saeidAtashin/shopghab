@@ -43,13 +43,13 @@ export const SAMSUNG_PHONE_MODELS: PhoneModel[] = [
   samsungModel("galaxy-s24-ultra", "galaxy-s", "گلکسی S24 Ultra", "Galaxy S24 Ultra", 79.0, 162.3, "galaxy-s-ultra-isolated", 290),
   samsungModel("galaxy-s24-plus", "galaxy-s", "گلکسی S24 Plus", "Galaxy S24 Plus", 75.9, 158.5, "galaxy-s-plus-vertical"),
   samsungModel("galaxy-s24", "galaxy-s", "گلکسی S24", "Galaxy S24", 70.6, 147.0, "galaxy-s-base-vertical"),
-  samsungModel("galaxy-s24-fe", "galaxy-s", "گلکسی S24 FE", "Galaxy S24 FE", 78.0, 162.0, "galaxy-s-plus-vertical"),
+  samsungModel("galaxy-s24-fe", "galaxy-s", "گلکسی S24 FE", "Galaxy S24 FE", 77.3, 162.0, "galaxy-s-plus-vertical"),
 
   // Galaxy S23
   samsungModel("galaxy-s23-ultra", "galaxy-s", "گلکسی S23 Ultra", "Galaxy S23 Ultra", 78.1, 163.4, "galaxy-s-ultra-isolated", 290),
   samsungModel("galaxy-s23-plus", "galaxy-s", "گلکسی S23 Plus", "Galaxy S23 Plus", 76.2, 157.8, "galaxy-s-plus-vertical"),
   samsungModel("galaxy-s23", "galaxy-s", "گلکسی S23", "Galaxy S23", 70.9, 146.3, "galaxy-s-base-vertical"),
-  samsungModel("galaxy-s23-fe", "galaxy-s", "گلکسی S23 FE", "Galaxy S23 FE", 76.5, 162.0, "galaxy-s-plus-vertical"),
+  samsungModel("galaxy-s23-fe", "galaxy-s", "گلکسی S23 FE", "Galaxy S23 FE", 76.5, 158.0, "galaxy-s-plus-vertical"),
 
   // Galaxy S22
   samsungModel("galaxy-s22-ultra", "galaxy-s", "گلکسی S22 Ultra", "Galaxy S22 Ultra", 77.9, 163.3, "galaxy-s-ultra-isolated", 290),
