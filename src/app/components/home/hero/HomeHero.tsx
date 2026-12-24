@@ -2,7 +2,6 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-import HeroNeonField from "@/app/components/home/hero/HeroNeonField";
 import {
   HERO_CTAS,
   HERO_DESCRIPTION_LINES,
@@ -26,29 +25,16 @@ export default function HomeHero({ className }: Props) {
   return (
     <section
       className={cn(
-        "relative isolate overflow-hidden bg-[#05070e] text-white",
-        "xl:min-h-[26rem] xl:rounded-3xl xl:border xl:border-border",
+        "relative overflow-hidden bg-[#080d18] text-white",
+        "xl:rounded-3xl xl:border xl:border-border",
         className,
       )}
     >
-      <HeroNeonField />
-
-      <div className="relative z-10 flex flex-col items-center px-4 pb-8 pt-4 xl:block xl:min-h-[26rem] xl:px-0 xl:py-0">
-        <div className="relative aspect-[1024/948] w-full xl:absolute xl:inset-y-8 xl:end-8 xl:aspect-auto xl:w-[min(46%,26rem)]">
-          <Image
-            src={LANDING_IMAGE.src}
-            alt={LANDING_IMAGE.alt}
-            fill
-            preload
-            sizes="(min-width: 1280px) 26rem, 100vw"
-            className="hero-landing-photo object-cover object-center xl:object-contain"
-          />
-        </div>
-
-        <div className="mt-5 w-full max-w-xl text-center xl:relative xl:flex xl:min-h-[26rem] xl:w-1/2 xl:max-w-none xl:flex-col xl:justify-center xl:px-10 xl:py-10 xl:text-start">
+      <div className="mx-auto grid w-full max-w-[90rem] items-center gap-5 px-5 py-6 sm:gap-6 sm:px-8 sm:py-8 xl:grid-cols-[minmax(0,28rem)_minmax(0,34rem)] xl:justify-center xl:gap-12 xl:px-12 xl:py-12">
+        <div className="order-2 mx-auto w-full max-w-xl text-center xl:order-1 xl:mx-0 xl:max-w-none xl:text-start">
           <h1 className="font-black leading-[1.2] tracking-tight">
-            <span className="block text-[1.85rem] sm:text-4xl xl:text-4xl">{HERO_HEADING_LEAD}</span>
-            <span className="mt-1 block text-[2.05rem] text-[#2F6BFF] drop-shadow-[0_0_24px_rgba(47,107,255,0.45)] sm:text-5xl xl:text-5xl">
+            <span className="block text-[1.85rem] sm:text-4xl xl:text-[2.75rem]">{HERO_HEADING_LEAD}</span>
+            <span className="mt-1 block text-[2.05rem] text-[#2F6BFF] sm:text-5xl xl:text-[3.25rem]">
               {HERO_HEADING_ACCENT}
             </span>
           </h1>
@@ -72,6 +58,17 @@ export default function HomeHero({ className }: Props) {
               {HERO_CTAS.secondary.label}
             </Link>
           </div>
+        </div>
+
+        <div className="relative order-1 mx-auto aspect-[1024/948] w-full max-w-[26rem] sm:max-w-[30rem] xl:order-2 xl:max-w-none">
+          <Image
+            src={LANDING_IMAGE.src}
+            alt={LANDING_IMAGE.alt}
+            fill
+            preload
+            sizes="(min-width: 1280px) 34rem, (min-width: 640px) 28rem, 100vw"
+            className="hero-landing-photo object-contain object-center"
+          />
         </div>
       </div>
     </section>
