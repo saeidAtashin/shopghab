@@ -13,12 +13,11 @@ type Props = {
   items: PublicHighlight[];
   index: number;
   slide: number;
-  origin: { x: number; y: number };
   onChange: (index: number, slide: number) => void;
   onClose: () => void;
 };
 
-export default function HighlightStoryViewer({ items, index, slide, origin, onChange, onClose }: Props) {
+export default function HighlightStoryViewer({ items, index, slide, onChange, onClose }: Props) {
   const highlight = items[index];
   const current = highlight?.slides[slide];
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -130,7 +129,13 @@ export default function HighlightStoryViewer({ items, index, slide, origin, onCh
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const dialog = (
-    <div className="fixed inset-0 z-[80] bg-black/80">
+    <div
+      className="fixed inset-0 z-[80] bg-black/80"
+      style={{
+        opacity: entered || reduced ? 1 : 0,
+        transition: reduced ? undefined : "opacity 180ms ease",
+      }}
+    >
       <div
         ref={dialogRef}
         role="dialog"
@@ -138,9 +143,9 @@ export default function HighlightStoryViewer({ items, index, slide, origin, onCh
         aria-label={highlight.title}
         className="absolute inset-0 overflow-hidden bg-black text-white"
         style={{
-          transform: entered || reduced ? "none" : `translate(${origin.x}px, ${origin.y}px) scale(0.15)`,
-          borderRadius: entered || reduced ? 0 : 999,
-          transition: reduced ? undefined : "transform 280ms ease, border-radius 280ms ease",
+          opacity: entered || reduced ? 1 : 0,
+          transform: entered || reduced ? "none" : "translateY(12px)",
+          transition: reduced ? undefined : "opacity 220ms ease, transform 220ms ease",
         }}
         onPointerDown={(event) => {
           if (isControl(event.target)) return;

@@ -11,7 +11,7 @@ export default function AdminHighlightsPage() {
   return (
     <AdminShell
       title="هایلایت‌ها"
-      description="کاور، اسلاید عکس یا ویدیو یا بنر، ترتیب و لینک هر استوری صفحهٔ اصلی."
+      description="کاور، عکس یا ویدیو، ترتیب، و لینک هر استوری به طرح موبایل یا صفحه داخلی."
     >
       <HighlightsForm initial={readHighlights()} choices={highlightAdminChoices(catalog)} />
     </AdminShell>

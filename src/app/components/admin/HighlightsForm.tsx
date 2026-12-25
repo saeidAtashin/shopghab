@@ -158,14 +158,17 @@ export default function HighlightsForm({
           disabled={saving || Boolean(uploading)}
           className="rounded-full border border-cyan-500/60 px-4 py-2 text-sm font-bold text-cyan-300 disabled:opacity-60"
         >
-          {saving ? "در حال ذخیره..." : "ذخیره ترتیب و لینک‌ها"}
+          {saving ? "در حال ذخیره..." : "ذخیره ترتیب و لینک طرح یا صفحه"}
         </button>
       </div>
       {error ? <p className="text-sm text-red-400">{error}</p> : null}
       {notice ? <p className="text-sm text-cyan-300">{notice}</p> : null}
 
       {draft.highlights.length === 0 ? (
-        <p className="text-muted">هنوز هایلایتی نیست. با یک عکس کاور شروع کنید.</p>
+        <p className="text-muted">
+          هنوز هایلایتی نیست. برای جنس قاب، ویدیو قاب یا کیفیت قاب با یک عکس کاور شروع کنید، بعد اسلاید عکس یا ویدیو
+          بگذارید و در صورت نیاز به طرح موبایل یا صفحه لینک بدهید.
+        </p>
       ) : (
         <ol className="space-y-5">
           {draft.highlights.map((highlight, index) => (
@@ -373,7 +376,7 @@ function SlideLinkFields({
         {(
           [
             ["none", "بدون لینک"],
-            ["design", "طرح"],
+            ["design", "طرح موبایل"],
             ["page", "صفحه"],
           ] as const
         ).map(([type, label]) => (
@@ -394,16 +397,18 @@ function SlideLinkFields({
       </div>
       {slide.link.type === "design" ? (
         <div className="space-y-2">
+          <p className="text-xs text-muted">از لیست طرح‌های موبایل منتشرشده انتخاب کنید.</p>
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="جستجوی طرح"
+            placeholder="جستجو در لیست طرح‌های موبایل"
             className="w-full rounded-2xl border border-border bg-transparent px-3 py-2 text-sm"
           />
           <select
             value={slide.link.designId}
             onChange={(event) => onChange({ type: "design", designId: event.target.value }, ctaLabel)}
             className="w-full rounded-2xl border border-border bg-[#050816] px-3 py-2 text-sm"
+            aria-label="لیست طرح‌های موبایل"
           >
             {shown.map((design) => (
               <option key={design.id} value={design.id}>
@@ -466,7 +471,7 @@ function validateDraft(draft: HighlightDocument): string | null {
   for (const highlight of draft.highlights) {
     if (!highlight.title.trim()) return "عنوان هایلایت لازم است";
     for (const slide of highlight.slides) {
-      if (slide.link.type === "design" && !slide.link.designId) return "طرح اسلاید را انتخاب کنید";
+      if (slide.link.type === "design" && !slide.link.designId) return "طرح موبایل اسلاید را از لیست انتخاب کنید";
       if (slide.link.type === "page" && !slide.link.href) return "صفحه اسلاید را انتخاب کنید";
     }
   }

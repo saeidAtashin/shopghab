@@ -23,8 +23,6 @@ export default function robots(): MetadataRoute.Robots {
           "/payment/",
           "/coming-soon",
           "/api-docs",
-          "/original_album_cd",
-          "/original_album_cd/",
         ],
       },
     ],
